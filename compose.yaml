@@ -1,0 +1,12 @@
+services:
+  diario:
+    build: .
+    container_name: rats-crumbs
+    init: true
+    restart: unless-stopped
+    ports:
+      - "${PUERTO:-8420}:8420"
+    volumes:
+      - "${CARPETA_DATOS:-./datos}:/datos"
+    environment:
+      TZ: ${ZONA_HORARIA:-Europe/Madrid}

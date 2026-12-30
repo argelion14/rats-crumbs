@@ -1,0 +1,68 @@
+<script lang="ts">
+	import Composer from '#lib/components/Composer.svelte';
+	import EntryList from '#lib/components/EntryList.svelte';
+	import Trail from '#lib/components/Trail.svelte';
+	import { monthTitle } from '#lib/dates.ts';
+	import type { PageProps } from './$types';
+
+	let { data, form }: PageProps = $props();
+</script>
+
+<main class="page">
+	<div class="write"><Composer message={form?.message} /></div>
+	<aside><Trail {...data} /></aside>
+	<div class="diary">
+		{#if data.entries.length}
+			<EntryList entries={data.entries} />
+		{:else}
+			<p class="empty">
+				{#if data.previous}
+					Todavía no hay notas en {monthTitle(data.month).toLowerCase()}.
+					<a href="/?mes={data.previous}">Ver {monthTitle(data.previous).toLowerCase()}</a>
+				{:else}
+					Escribe tu primera nota. Vale cualquier cosa: lo que has comido, un paseo, algo que te ha hecho gracia.
+				{/if}
+			</p>
+		{/if}
+	</div>
+</main>
+
+<style>
+	main {
+		display: grid;
+		gap: 1.5rem;
+	}
+	.empty {
+		max-width: 50ch;
+		margin-top: 2rem;
+		color: var(--fur);
+	}
+	.write,
+	.diary {
+		min-width: 0;
+	}
+	/* El primer día ya queda separado por el hueco de la rejilla. */
+	.diary {
+		margin-top: -1.5rem;
+	}
+	aside {
+		max-width: 24rem;
+	}
+	@media (min-width: 56rem) {
+		main {
+			grid-template: auto 1fr / 19.25rem minmax(0, 42rem);
+			column-gap: 4rem;
+			margin-top: 2.5rem;
+		}
+		.write,
+		.diary {
+			grid-column: 2;
+		}
+		aside {
+			grid-area: 1 / 1 / 3 / 2;
+			position: sticky;
+			top: 1.5rem;
+			align-self: start;
+		}
+	}
+</style>
