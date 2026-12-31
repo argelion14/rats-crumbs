@@ -1,4 +1,5 @@
 import { db } from './db.ts';
+import { dropDraft } from './drafts.ts';
 import { dropMedia, purgeFiles } from './media.ts';
 
 const DAY = 86_400_000;
@@ -32,16 +33,17 @@ export function restoreEntry(id: number) {
 
 /** Borra para siempre notas de la papelera, y solo de ahí. Primero, de una vez, en la base de datos; después, los archivos. */
 async function erase(where: string, ...values: number[]) {
-	const erased = db().transaction(() => {
+	const ids = db().transaction(() => {
 		const ids = db().prepare(`SELECT id FROM entries WHERE deleted_at IS NOT NULL AND ${where}`).pluck().all(...values) as number[];
 		for (const id of ids) {
 			for (const media of db().prepare('SELECT id FROM media WHERE entry_id = ?').pluck().all(id) as string[]) dropMedia(media);
+			dropDraft(id);
 			db().prepare('DELETE FROM entries WHERE id = ?').run(id);
 		}
-		return ids.length;
+		return ids;
 	})();
 	await purgeFiles();
-	return erased;
+	return ids.length;
 }
 
 export const eraseEntry = (id: number) => erase('id = ?', id);

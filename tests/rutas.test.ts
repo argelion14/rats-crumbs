@@ -22,7 +22,8 @@ async function call(who: Who, method: string, path: string, body?: Record<string
 		method,
 		redirect: 'manual',
 		headers: { accept: 'text/html', cookie: cookies[who], ...(method === 'GET' ? {} : { origin: url }), ...headers },
-		body: body && new URLSearchParams(body)
+		// Los borradores van en JSON.
+		body: path.startsWith('/api/borradores') ? '{}' : body && new URLSearchParams(body)
 	});
 }
 const cookieOf = (response: Response) => response.headers.get('set-cookie')!.split(';')[0];
@@ -109,6 +110,11 @@ const ROUTES: Record<string, Row[]> = {
 	],
 	'/api/version': [['GET', '/api/version', 401, 403, 200]],
 	'/api/etiquetas': [['POST', '/api/etiquetas', 401, 403, 201, { name: 'Campo' }]],
+	'/api/borradores/[nota]': [
+		['PUT', '/api/borradores/0', 401, 403, 200],
+		['DELETE', '/api/borradores/0', 401, 403, 409],
+		['PUT', '/api/borradores/999', 401, 403, 404]
+	],
 	'/api/media/[id]': [['DELETE', '/api/media/suelta', 401, 403, 204]],
 	'/api/subidas/[...id]': [
 		['OPTIONS', '/api/subidas', 401, 403, 204],

@@ -49,6 +49,16 @@ Cada nota admite varias etiquetas y un estado de ánimo de cinco niveles, los do
 
 Para filtrar, pulsa una etiqueta o un estado de ánimo en cualquier nota, o entra en **Filtrar por etiqueta o estado de ánimo**, debajo del calendario. Los filtros se combinan con el buscador.
 
+## Borradores
+
+Mientras escribes o editas, el texto, las fotos ya subidas y el resto de la nota se guardan solos como borrador. La nota publicada no cambia hasta que pulsas **Guardar nota**, tampoco si quitas una foto.
+
+- Si cierras el navegador, al volver a abrir la nota puedes recuperar el borrador o descartarlo. Hay uno por nota, más el de la nota nueva, y se ven desde cualquier dispositivo donde entres como administrador. Los lectores no los ven.
+- Sin conexión, lo que escribes queda en ese navegador y se envía al recuperarla. Si cierras antes, el borrador te espera en ese mismo navegador.
+- Si otro dispositivo cambia el mismo borrador, o guarda la nota mientras la editas, la app avisa, enseña lo que hay en el otro y te deja elegir. No sobrescribe nada sin preguntar.
+
+Las fotos y vídeos que no terminan de subirse no entran en el borrador.
+
 ## Papelera
 
 Al borrar una nota va a la **Papelera**, enlazada debajo del calendario, con sus fotos y vídeos. Deja de verse en el resto de la app, y desde ahí se restaura completa, se borra para siempre o se vacía todo.

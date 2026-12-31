@@ -1,4 +1,5 @@
 import { isDay, isMonth, today } from '#lib/dates.ts';
+import { getDraft } from '#lib/server/drafts.ts';
 import { entriesOfPeriod, neighbours, readForm, saveEntry } from '#lib/server/entries.ts';
 import { allTags } from '#lib/server/tags.ts';
 import { fail, redirect } from '@sveltejs/kit';
@@ -9,6 +10,7 @@ export const load: PageServerLoad = ({ url, locals }) => {
 	const month = isMonth(asked) ? asked : today().slice(0, 7);
 	return {
 		tags: locals.scope === 'all' ? allTags() : [],
+		draft: locals.scope === 'all' ? getDraft(0) : null,
 		month,
 		today: today(),
 		entries: entriesOfPeriod(month, locals.scope),

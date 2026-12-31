@@ -39,6 +39,29 @@ export type Entry = {
 	mood: number | null;
 	/** «Solo para mí»: los lectores no la ven. */
 	private: boolean;
+	/** Sube con cada cambio: sirve para saber si otro dispositivo la ha tocado. */
+	revision: number;
 	tags: Tag[];
+	media: Media[];
+};
+
+/** Lo que se está escribiendo. */
+export type DraftContent = {
+	body: string;
+	day: string;
+	mood: number | null;
+	private: boolean;
+	tags: number[];
+	media: string[];
+};
+
+export type Draft = {
+	/** Cambia cada vez que se guarda. */
+	token: string;
+	/** Versión de la nota publicada sobre la que se escribió. null si es una nota nueva. */
+	base: number | null;
+	/** Cuándo se guardó, ya escrito. */
+	when: string;
+	content: DraftContent;
 	media: Media[];
 };

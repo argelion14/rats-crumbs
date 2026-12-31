@@ -2,11 +2,12 @@ import { parseMood } from '#lib/moods.ts';
 import type { Entry, Media, Tag } from '#lib/types.ts';
 import type { Scope } from './access.ts';
 import { db } from './db.ts';
+import { dropDraft } from './drafts.ts';
 import { dropMedia, purgeFiles } from './media.ts';
 
 const MEDIA = `id, entry_id AS entryId, kind, name, status, width, height, duration`;
 
-const ENTRY = `id, day, body, mood, private`;
+const ENTRY = `id, day, body, mood, private, revision`;
 type Row = Omit<Entry, 'media' | 'tags' | 'private'> & { private: number };
 
 /** Condición de las notas que se pueden leer. Quien consulta tiene que decir siempre con qué alcance. */
@@ -82,8 +83,12 @@ export const allMedia = (scope: Scope) =>
 		)
 		.all() as (Media & { day: string })[];
 
-type Draft = {
+type Values = {
 	id?: number;
+	/** Versión que se estaba editando. Si ya no es la última, no se guarda. */
+	base?: number | null;
+	/** Versiones del borrador que se convierte en esta nota y que por tanto sobra. */
+	draft?: string[];
 	day: string;
 	body: string;
 	mood?: number | null;
@@ -92,8 +97,10 @@ type Draft = {
 	media: string[];
 };
 
+export class StaleError extends Error {}
+
 /** Crea o cambia una nota y deja en ella exactamente las etiquetas y los archivos indicados. */
-export async function saveEntry(entry: Draft) {
+export async function saveEntry(entry: Values) {
 	const now = Date.now();
 	const { mood = null, tags = [] } = entry;
 	const hidden = Number(entry.private ?? true);
@@ -106,8 +113,11 @@ export async function saveEntry(entry: Draft) {
 					.run(entry.day, entry.body, mood, hidden, now, now).lastInsertRowid
 			);
 		} else {
+			const { base } = entry;
+			if (typeof base === 'number' && base !== db().prepare('SELECT revision FROM entries WHERE id = ?').pluck().get(id))
+				throw new StaleError();
 			db()
-				.prepare('UPDATE entries SET day = ?, body = ?, mood = ?, private = ?, updated_at = ? WHERE id = ?')
+				.prepare('UPDATE entries SET day = ?, body = ?, mood = ?, private = ?, updated_at = ?, revision = revision + 1 WHERE id = ?')
 				.run(entry.day, entry.body, mood, hidden, now, id);
 		}
 		db().prepare('DELETE FROM entry_tags WHERE entry_id = ?').run(id);
@@ -120,6 +130,7 @@ export async function saveEntry(entry: Draft) {
 		entry.media.forEach((mediaId, position) => attach.run(id, position, mediaId, id));
 		const current = db().prepare('SELECT id FROM media WHERE entry_id = ?').all(id) as { id: string }[];
 		for (const media of current) if (!entry.media.includes(media.id)) dropMedia(media.id);
+		if (entry.draft !== undefined) dropDraft(entry.id ?? 0, entry.draft);
 		return id;
 	})();
 	await purgeFiles();
@@ -129,7 +140,7 @@ export async function saveEntry(entry: Draft) {
 /** Cambia varias notas a la vez. Devuelve cuántas han cambiado de verdad. */
 export const setPrivate = (ids: number[], hidden: boolean) =>
 	db().transaction(() => {
-		const update = db().prepare('UPDATE entries SET private = ? WHERE id = ? AND private <> ? AND deleted_at IS NULL');
+		const update = db().prepare('UPDATE entries SET private = ?, revision = revision + 1 WHERE id = ? AND private <> ? AND deleted_at IS NULL');
 		return ids.reduce((sum, id) => sum + update.run(Number(hidden), id, Number(hidden)).changes, 0);
 	})();
 
@@ -157,6 +168,7 @@ export const trashedEntries = () =>
 
 export function readForm(form: FormData) {
 	return {
+		draft: String(form.get('draft') ?? '').split(' '),
 		day: String(form.get('day') ?? ''),
 		body: String(form.get('body') ?? '').replace(/\r\n/g, '\n').trim(),
 		mood: parseMood(form.get('mood')),

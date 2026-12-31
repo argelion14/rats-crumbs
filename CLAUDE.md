@@ -32,6 +32,7 @@ npx vitest run tests/temas.test.ts          # un solo archivo
 
 - **Datos reales.** `datos/` y el contenedor `rats-crumbs` (puerto 8420) pueden ser el diario del usuario. Para probar, usa otra `DATA_DIR`, otro puerto y otro nombre de contenedor.
 - **Notas «Solo para mí».** Toda consulta que llegue a un lector recibe `locals.scope`. No pases `'all'` desde una ruta que él pueda abrir.
+- **Borradores.** `Composer.svelte` usa `src/lib/autosave.ts`. Todo cambio en una nota sube `entries.revision`, que es lo que detecta ediciones en dos dispositivos: hazlo también si añades otra forma de modificarla.
 - **Papelera.** Lee de la vista `notes`, que no incluye las notas borradas. La tabla `entries` es solo para escribir y para la papelera.
 - **Cambiar tablas.** Hay instalaciones con datos. Añade un paso al final de `MIGRATIONS`, sin tocar los anteriores ni las tablas de `db.ts`, y pruébalo con una base de la versión publicada. Que solo añada: así se puede volver a la versión anterior.
 - **Se entra por HTTP** desde la red de casa. No hay `navigator.clipboard` ni otras API que exigen HTTPS, y las cookies no pueden ser siempre `secure`.

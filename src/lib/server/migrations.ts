@@ -102,6 +102,22 @@ export const MIGRATIONS: ((db: Database.Database) => unknown)[] = [
 				kind TEXT NOT NULL,
 				file TEXT NOT NULL
 			) WITHOUT ROWID;
+		`),
+	// 6. Borradores.
+	(db) =>
+		db.exec(`
+			-- Sube con cada cambio de la nota, para avisar antes de pisar lo hecho en otro dispositivo.
+			ALTER TABLE entries ADD COLUMN revision INTEGER NOT NULL DEFAULT 1;
+			CREATE TABLE drafts (
+				-- La nota, o 0 si es una nueva.
+				note INTEGER PRIMARY KEY,
+				-- Cambia cada vez que se guarda.
+				token TEXT NOT NULL,
+				content TEXT NOT NULL,
+				-- Versión de la nota sobre la que se escribió.
+				base INTEGER,
+				saved_at INTEGER NOT NULL
+			);
 		`)
 ];
 

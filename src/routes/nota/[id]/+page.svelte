@@ -14,7 +14,7 @@
 	{:else}
 		<h1>Editar nota</h1>
 		{#key data.entry.id}
-			<Composer entry={data.entry} tags={data.tags} action="?/save" message={form?.message} />
+			<Composer entry={data.entry} tags={data.tags} draft={data.draft} action="?/save" message={form && 'message' in form ? form.message : undefined} />
 		{/key}
 		<div class="below">
 			<a class="button quiet" href="/?mes={data.entry.day.slice(0, 7)}#dia-{data.entry.day}">Volver sin guardar</a>

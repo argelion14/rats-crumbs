@@ -10,7 +10,7 @@
 </script>
 
 <main class="page">
-	{#if admin}<div class="write"><Composer tags={data.tags} message={form?.message} /></div>{/if}
+	{#if admin}<div class="write"><Composer tags={data.tags} draft={data.draft} message={form?.message} /></div>{/if}
 	<aside>
 		<Trail {...data} />
 		<a class="filter" href="/buscar">Filtrar por etiqueta o estado de ánimo</a>

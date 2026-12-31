@@ -208,8 +208,12 @@ export async function cleanUp(now = Date.now()) {
 		const info = await stat(path).catch(() => null);
 		if (info && now - info.mtimeMs > STALE) await rm(path, { force: true });
 	}
+	// Los que esperan en un borrador se quedan.
 	const orphans = db()
-		.prepare('SELECT id FROM media WHERE entry_id IS NULL AND created_at < ?')
+		.prepare(
+			`SELECT id FROM media WHERE entry_id IS NULL AND created_at < ?
+			 AND id NOT IN (SELECT value FROM drafts, json_each(drafts.content, '$.media'))`
+		)
 		.all(now - STALE) as { id: string }[];
 	for (const { id } of orphans) await removeMedia(id);
 }
