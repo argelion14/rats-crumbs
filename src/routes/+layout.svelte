@@ -56,8 +56,7 @@
 
 {@render children()}
 
-{#if data.user}
-	<footer>
+<footer>
 		{#if data.version}
 			<a href="/acerca" aria-current={current('/acerca')}>
 				Rat's Crumbs {data.version.current === 'dev' ? 'dev' : `v${data.version.current}`}
@@ -68,7 +67,6 @@
 		{/if}
 		<div class="theme"><ThemePicker theme={data.theme} /></div>
 	</footer>
-{/if}
 
 <style>
 	header {

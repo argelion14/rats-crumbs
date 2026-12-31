@@ -124,7 +124,9 @@ La hora es la del reloj de tu zona, también cuando cambia en verano e invierno.
 
 ## Temas
 
-Al pie de cada página se elige el tema: **Automático** (claro u oscuro, según el sistema), **Claro**, **Oscuro**, **Invernal** o **Primaveral**. Cada navegador recuerda el suyo.
+Al pie de cada página se elige el tema, también antes de entrar: **Según el dispositivo**, **Claro**, **Oscuro**, **Invernal** o **Primaveral**. Si no eliges nada, sigue al dispositivo y cambia con él. Cada navegador recuerda el suyo durante un año, y la página se abre ya con sus colores.
+
+Con colores oscuros el mapa también se oscurece. Los PDF salen siempre en claro.
 
 ## Actualizar
 

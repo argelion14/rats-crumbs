@@ -419,10 +419,6 @@
 	textarea:focus-visible {
 		outline: none;
 	}
-	textarea::placeholder {
-		color: var(--fur);
-		opacity: 1;
-	}
 	ul {
 		margin: 0.75rem 0;
 		padding: 0;

@@ -1,8 +1,9 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
-import { isTheme, THEMES, themeOr } from '../src/lib/themes.ts';
+import { isTheme, schemeOf, THEMES, type Theme, themeOr } from '../src/lib/themes.ts';
 
 const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');
+const errorPage = readFileSync(new URL('../src/error.html', import.meta.url), 'utf8');
 type Palette = Record<string, string>;
 const ON_CRUMB = css.match(/--on-crumb: (#\w{6})/)![1];
 
@@ -42,6 +43,9 @@ test.each([['auto', true], ...Object.keys(THEMES).map((theme) => [theme, false] 
 	'el tema %s se lee bien (noche: %s)',
 	(theme, dark) => {
 		if (theme !== 'auto') expect(block(`:root[data-theme='${theme}']`)).toContain('color-scheme');
+		const scheme = theme === 'auto' ? block(':root') : block(`:root[data-theme='${theme}']`);
+		expect(scheme).toContain(`color-scheme: ${schemeOf(theme as Theme)};`);
+		expect(errorPage).toMatch(theme === 'auto' ? /%tema%/ : `data-theme='${theme}'`);
 		const p = palette(theme, dark);
 		for (const [text, back] of [
 			['ink', 'ground'],
@@ -52,6 +56,9 @@ test.each([['auto', true], ...Object.keys(THEMES).map((theme) => [theme, false] 
 			['tail', 'sheet']
 		])
 			expect(contrast(p[text], p[back]), `${text} sobre ${back}`).toBeGreaterThanOrEqual(4.5);
+		for (const back of ['ground', 'sheet'])
+			expect(contrast(p.edge, p[back]), `borde sobre ${back}`).toBeGreaterThanOrEqual(3);
+		expect(contrast(p.ground, p.ink), 'texto de los botones').toBeGreaterThanOrEqual(4.5);
 		// Número del día y estado de ánimo elegido, sobre la miga.
 		expect(contrast(ON_CRUMB, p.crumb), 'número sobre crumb').toBeGreaterThanOrEqual(4.5);
 	}

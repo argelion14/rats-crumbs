@@ -3,7 +3,7 @@ import type { User } from '#lib/types.ts';
 /** all: todas las notas. shared: las que no son «Solo para mí», que es lo único que puede leer un lector. */
 export type Scope = 'all' | 'shared';
 
-const PUBLIC = ['/entrar', '/empezar', '/health'];
+const PUBLIC = ['/entrar', '/empezar', '/health', '/api/tema'];
 
 /**
  * Lo único que puede usar un lector. Una ruta nueva queda cerrada para ellos mientras no se añada aquí.
@@ -16,8 +16,7 @@ const READER: Record<string, 'read' | 'all'> = {
 	'/nota/[id]': 'read',
 	'/media/[id]/[version]': 'read',
 	'/cuenta': 'all',
-	'/salir': 'all',
-	'/api/tema': 'all'
+	'/salir': 'all'
 };
 
 export function access(user: User | null, route: string | null, method: string): 'ok' | 'login' | 'forbidden' {

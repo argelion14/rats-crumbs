@@ -1,12 +1,15 @@
-/** Los colores de cada tema están en src/app.css. «auto» sigue al sistema. */
+/** Los colores de cada tema están en src/app.css. «auto» sigue al dispositivo y es el de por defecto. */
 export const THEMES = {
-	auto: 'Automático',
+	auto: 'Según el dispositivo',
 	claro: 'Claro',
 	oscuro: 'Oscuro',
 	invernal: 'Invernal',
 	primaveral: 'Primaveral'
 } as const;
 export type Theme = keyof typeof THEMES;
+
+/** Para el <meta>: el navegador pinta ese fondo antes de tener la hoja de estilos. */
+export const schemeOf = (theme: Theme) => (theme === 'auto' ? 'light dark' : theme === 'oscuro' ? 'dark' : 'light');
 
 export const THEME_COOKIE = 'tema';
 

@@ -51,7 +51,7 @@ const ROUTES: Record<string, Row[]> = {
 		['GET', '/cuenta', 303, 200, 200],
 		['POST', '/cuenta', 303, 400, 400, { current: 'x', password: PASSWORD, repeat: PASSWORD }]
 	],
-	'/api/tema': [['POST', '/api/tema', 401, 204, 204, { tema: 'oscuro' }]],
+	'/api/tema': [['POST', '/api/tema', 204, 204, 204, { tema: 'oscuro' }]],
 	'/media/[id]/[version]': [
 		['GET', '/media/publica/mini', 401, 200, 200],
 		['GET', '/media/publica/ver', 401, 200, 200],
@@ -279,6 +279,27 @@ test('el navegador vuelve a preguntar por los archivos guardados', async () => {
 test('rechaza formularios de otra web en todas las rutas', async () => {
 	for (const [method, path, , , , body] of rows.filter(([method]) => !['GET', 'OPTIONS'].includes(method)))
 		expect((await call('admin', method, path, body, { origin: 'https://otra.example' })).status, path).toBe(403);
+});
+
+test('el tema elegido va en el HTML de todas las pantallas, también sin sesión', async () => {
+	const html = async (who: Who, path: string, theme = '') =>
+		(await call(who, 'GET', path, undefined, { cookie: `${cookies[who]}; ${theme}` })).text();
+	expect(await html('nadie', '/entrar')).toContain('data-theme="auto"');
+	const saved = await call('nadie', 'POST', '/api/tema', { tema: 'oscuro' });
+	expect(saved.headers.get('set-cookie')).toMatch(/^tema=oscuro; Max-Age=31536000.*HttpOnly; SameSite=Lax/i);
+	for (const [who, path] of [
+		['nadie', '/entrar'],
+		['admin', '/administracion'],
+		['admin', '/no-existe']
+	] as const) {
+		const page = await html(who, path, 'tema=oscuro');
+		expect(page).toContain('data-theme="oscuro"');
+		expect(page).toContain('name="color-scheme" content="dark"');
+	}
+	const forbidden = await html('lector', '/mapa', 'tema=oscuro');
+	expect(forbidden).toContain('data-theme="oscuro"');
+	expect(forbidden).toContain('solo la puede abrir el administrador');
+	expect(await html('nadie', '/entrar', 'tema="><script>')).toContain('data-theme="auto"');
 });
 
 test('el administrador puede usar todo', async () => {

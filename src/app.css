@@ -8,10 +8,14 @@
 	--ink: light-dark(#2b2536, #ece9f1);
 	--fur: light-dark(#625b70, #aaa3b8);
 	--line: light-dark(#cbc8d5, #453f53);
+	/* Bordes de los campos: 3:1 con lo de dentro y lo de fuera. */
+	--edge: light-dark(#857e93, #827a94);
 	--crumb: #dda04e;
 	/* Texto sobre --crumb, que es clara en todos los temas. */
 	--on-crumb: #2b2536;
 	--tail: light-dark(#a83a5a, #f098ae);
+	/* OpenStreetMap solo da mapas claros: de noche se invierten, conservando el tono de los colores. */
+	--night-tiles: invert(1) hue-rotate(180deg) brightness(0.9) contrast(0.85);
 	--ui: 'Bricolage Grotesque Variable', system-ui, sans-serif;
 	--text: 'Literata Variable', Georgia, serif;
 }
@@ -23,6 +27,13 @@
 
 :root[data-theme='oscuro'] {
 	color-scheme: dark;
+	--tiles: var(--night-tiles);
+}
+
+@media (prefers-color-scheme: dark) {
+	:root[data-theme='auto'] {
+		--tiles: var(--night-tiles);
+	}
 }
 
 :root[data-theme='invernal'] {
@@ -32,6 +43,7 @@
 	--ink: #17304a;
 	--fur: #47617a;
 	--line: #b5cbdb;
+	--edge: #69859b;
 	--crumb: #83b9dc;
 	--tail: #9c2f4b;
 	--pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='170'%3E%3Cg fill='none' stroke='%23c5dae8' stroke-width='1.5' stroke-linecap='round'%3E%3Cpath d='M40 28v24M29.600 34l20.800 12M29.600 46l20.800-12'/%3E%3Cpath d='M150 122v16M143 126l14 8M143 134l14-8'/%3E%3C/g%3E%3Cg fill='%23e9f2f8'%3E%3Ccircle cx='120' cy='40' r='3'/%3E%3Ccircle cx='60' cy='130' r='4'/%3E%3Ccircle cx='175' cy='70' r='2'/%3E%3Ccircle cx='15' cy='90' r='2'/%3E%3C/g%3E%3C/svg%3E");
@@ -44,6 +56,7 @@
 	--ink: #22381f;
 	--fur: #4b6145;
 	--line: #bfd2b1;
+	--edge: #738a68;
 	--crumb: #f0a3ba;
 	--tail: #a02a5e;
 	--pattern: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='170'%3E%3Cg transform='translate(40 40) scale(1)'%3E%3Cg fill='%23ecdfda'%3E%3Ccircle cy='-6' r='5'/%3E%3Ccircle cx='5.700' cy='-1.900' r='5'/%3E%3Ccircle cx='3.500' cy='4.900' r='5'/%3E%3Ccircle cx='-3.500' cy='4.900' r='5'/%3E%3Ccircle cx='-5.700' cy='-1.900' r='5'/%3E%3C/g%3E%3Ccircle r='3' fill='%23ebe6c0'/%3E%3C/g%3E%3Cg transform='translate(150 130) scale(0.7)'%3E%3Cg fill='%23ecdfda'%3E%3Ccircle cy='-6' r='5'/%3E%3Ccircle cx='5.700' cy='-1.900' r='5'/%3E%3Ccircle cx='3.500' cy='4.900' r='5'/%3E%3Ccircle cx='-3.500' cy='4.900' r='5'/%3E%3Ccircle cx='-5.700' cy='-1.900' r='5'/%3E%3C/g%3E%3Ccircle r='3' fill='%23ebe6c0'/%3E%3C/g%3E%3Cg fill='%23d4e6c8'%3E%3Cellipse cx='120' cy='50' rx='7' ry='3' transform='rotate(-35 120 50)'/%3E%3Cellipse cx='60' cy='140' rx='7' ry='3' transform='rotate(30 60 140)'/%3E%3C/g%3E%3C/svg%3E");
@@ -85,6 +98,11 @@ input,
 textarea {
 	font: inherit;
 	color: inherit;
+}
+
+::placeholder {
+	color: var(--fur);
+	opacity: 1;
 }
 
 button {
@@ -130,7 +148,7 @@ button {
 	width: 100%;
 	min-height: 2.75rem;
 	padding: 0.5rem 0.75rem;
-	border: 1.5px solid var(--line);
+	border: 1.5px solid var(--edge);
 	border-radius: 0.5rem;
 	background: var(--sheet);
 }
@@ -170,6 +188,33 @@ button {
 	background: var(--crumb);
 	color: var(--on-crumb);
 	font: 650 0.9375rem var(--ui);
+}
+
+.map .leaflet-tile-pane {
+	filter: var(--tiles, none);
+}
+
+.map.leaflet-container {
+	background: var(--line);
+}
+
+.map .leaflet-bar a,
+.map.leaflet-container .leaflet-control-attribution {
+	background: var(--sheet);
+	color: var(--ink);
+}
+
+.map .leaflet-bar a {
+	border-color: var(--line);
+}
+
+.map .leaflet-bar a.leaflet-disabled {
+	color: var(--fur);
+}
+
+.map .leaflet-control-attribution a {
+	color: var(--ink);
+	text-decoration: underline;
 }
 
 .map .leaflet-popup-content-wrapper,
