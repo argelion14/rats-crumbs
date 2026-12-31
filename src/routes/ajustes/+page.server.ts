@@ -1,8 +1,9 @@
+import { getSettings } from '#lib/server/reminder.ts';
 import { createTag, deleteTag, TagError, tagsWithCount, updateTag } from '#lib/server/tags.ts';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
-export const load: PageServerLoad = () => ({ tags: tagsWithCount() });
+export const load: PageServerLoad = () => ({ tags: tagsWithCount(), reminder: getSettings().enabled });
 
 const text = (form: FormData, name: string) => String(form.get(name) ?? '');
 

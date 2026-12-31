@@ -54,6 +54,24 @@ En **Resúmenes** se elige un mes o un año y se pulsa **Crear resumen**. Reúne
 
 En **Editar texto y momentos** se añade un texto propio y se eligen las notas y fotos que destacar. **Volver a generar** actualiza los datos y respeta esos cambios. Las fotos hechas a menos de 5 km cuentan como el mismo lugar.
 
+## Recordatorio por Telegram
+
+Cada día, a la hora que elijas, un bot tuyo te hace una pregunta para ayudarte a recordar algo. También puede avisarte cuando ya se puede crear el resumen del mes o del año.
+
+1. En Telegram, abre **@BotFather**, envía `/newbot` y copia el token que te da.
+2. Abre tu bot nuevo y pulsa **Iniciar**. Si no, no puede escribirte.
+3. Averigua tu número de chat, por ejemplo con **@userinfobot**.
+4. En el servidor, añade los dos datos a `.env` y ejecuta `docker compose up -d`:
+
+   ```sh
+   TELEGRAM_BOT_TOKEN=123456:ABC…
+   TELEGRAM_CHAT_ID=123456789
+   ```
+
+5. En **Ajustes → Recordatorio por Telegram**, envía un mensaje de prueba, elige la hora y actívalo.
+
+La hora es la del reloj de tu zona, también cuando cambia en verano e invierno. Si el servidor estaba apagado o falla la red, lo intenta más tarde ese mismo día. Los mensajes llevan solo la pregunta o el aviso y, si la configuras, la dirección del diario: nunca tus notas. El token no llega al navegador ni a los registros, y no hay que abrir ningún puerto.
+
 ## Temas
 
 Al pie de cada página se elige el tema: **Automático** (claro u oscuro, según el sistema), **Claro**, **Oscuro**, **Invernal** o **Primaveral**. Cada navegador recuerda el suyo.

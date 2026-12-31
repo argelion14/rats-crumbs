@@ -1,6 +1,7 @@
 import { hasPassword, isLoggedIn } from '#lib/server/auth.ts';
 import { startMediaWork } from '#lib/server/media.ts';
 import { isForeignRequest } from '#lib/server/origin.ts';
+import { startReminders } from '#lib/server/reminder.ts';
 import { startUpdateChecks } from '#lib/server/updates.ts';
 import { THEME_COOKIE, themeOr } from '#lib/themes.ts';
 import { redirect } from '@sveltejs/kit';
@@ -8,6 +9,7 @@ import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 
 export const init: ServerInit = () => {
 	startUpdateChecks();
+	startReminders();
 	return startMediaWork();
 };
 

@@ -13,6 +13,10 @@
 
 <main class="page">
 	<h1>Ajustes</h1>
+	<section aria-labelledby="recordatorio">
+		<h2 id="recordatorio">Recordatorio por Telegram</h2>
+		<p>{data.reminder ? 'Activado.' : 'Desactivado.'} <a href="/ajustes/recordatorio">Cambiar el recordatorio</a></p>
+	</section>
 	<section aria-labelledby="etiquetas">
 		<h2 id="etiquetas">Etiquetas</h2>
 		<ul>
