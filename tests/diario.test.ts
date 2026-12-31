@@ -75,7 +75,7 @@ describe('notas', () => {
 		const other = await entries.saveEntry({ day: '2026-12-03', body: 'y', media: ['a', 'c'] });
 		expect(entries.getEntry(other, 'all')!.media.map((m) => m.id)).toEqual(['c']);
 
-		await entries.deleteEntry(id);
+		db().prepare('UPDATE entries SET deleted_at = 1 WHERE id = ?').run(id);
 		expect(entries.allMedia('all').map((m) => m.id)).toEqual(['c']);
 	});
 });

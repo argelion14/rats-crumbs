@@ -93,7 +93,7 @@ test('volver a generar conserva el texto y la selección propia', async () => {
 	expect(second.media.map((item) => item.id)).toEqual(['m3']);
 
 	// Lo borrado deja de salir y no rompe el resumen.
-	await entries.deleteEntry(chosen);
+	db().prepare('UPDATE entries SET deleted_at = 1 WHERE id = ?').run(chosen);
 	expect(summaries.getSummary('2026-12')!.entries).toEqual([]);
 
 	// Si se acepta la propuesta, las notas nuevas pueden entrar en ella.

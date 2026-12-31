@@ -49,7 +49,7 @@ export function mediaFile(id: string, version: string, scope: Scope) {
 	const row = db()
 		.prepare(
 			`SELECT * FROM media WHERE id = ?
-			 ${scope === 'all' ? '' : 'AND entry_id IN (SELECT id FROM entries WHERE private = 0)'}`
+			 ${scope === 'all' ? '' : 'AND entry_id IN (SELECT id FROM notes WHERE private = 0)'}`
 		)
 		.get(id) as Row | undefined;
 	if (!row) return;
@@ -76,13 +76,30 @@ export async function addMedia(id: string, name: string) {
 	enqueue(id);
 }
 
-export async function removeMedia(id: string) {
-	const row = db().prepare('SELECT * FROM media WHERE id = ?').get(id) as Row | undefined;
-	if (!row) return;
+/** Quita el archivo de la base de datos y apunta lo que hay que borrar del disco. Va dentro de una transacción. */
+export function dropMedia(id: string) {
+	db().prepare('INSERT OR IGNORE INTO purges (id, kind, file) SELECT id, kind, file FROM media WHERE id = ?').run(id);
 	db().prepare('DELETE FROM media WHERE id = ?').run(id);
-	const { mini, ver } = paths(id, row.kind);
-	const files = [join(dirs.originals, row.file), join(dirs.uploads, id), join(dirs.uploads, `${id}.json`), mini, ver];
-	await Promise.all(files.map((file) => rm(file, { force: true })));
+}
+
+/** Borra del disco lo apuntado. Lo que falle, o quede a medias si se apaga el servidor, se repite después. */
+export async function purgeFiles() {
+	const inUse = db().prepare('SELECT 1 FROM media WHERE id = ? OR file = ?');
+	for (const row of db().prepare('SELECT * FROM purges').all() as Pick<Row, 'id' | 'kind' | 'file'>[]) {
+		const { mini, ver } = paths(row.id, row.kind);
+		const files = [join(dirs.originals, row.file), join(dirs.uploads, row.id), join(dirs.uploads, `${row.id}.json`), mini, ver];
+		try {
+			if (!inUse.get(row.id, row.file)) await Promise.all(files.map((file) => rm(file, { force: true })));
+			db().prepare('DELETE FROM purges WHERE id = ?').run(row.id);
+		} catch (error) {
+			console.error(`No se pudo borrar ${row.file}, se repetirá más tarde:`, (error as NodeJS.ErrnoException).code);
+		}
+	}
+}
+
+export async function removeMedia(id: string) {
+	db().transaction(() => dropMedia(id))();
+	await purgeFiles();
 }
 
 let queue = Promise.resolve();

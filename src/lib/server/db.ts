@@ -24,6 +24,8 @@ export function db() {
 	const database = new Database(join(dataDir, 'diario.db'));
 	database.pragma('journal_mode = WAL');
 	database.pragma('foreign_keys = ON');
+	// Lo borrado se sobrescribe, en vez de quedar legible dentro del archivo.
+	database.pragma('secure_delete = ON');
 	database.function('plain', { deterministic: true }, (text) => plain(String(text ?? '')));
 	database.exec(`
 		CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);

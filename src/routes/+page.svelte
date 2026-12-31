@@ -14,6 +14,7 @@
 	<aside>
 		<Trail {...data} />
 		<a class="filter" href="/buscar">Filtrar por etiqueta o estado de ánimo</a>
+		{#if admin}<a class="filter" href="/papelera">Papelera</a>{/if}
 	</aside>
 	<div class="diary">
 		{#if data.entries.length}
@@ -44,8 +45,9 @@
 		color: var(--fur);
 	}
 	.filter {
-		display: inline-flex;
+		display: flex;
 		align-items: center;
+		width: fit-content;
 		min-height: 2.75rem;
 		color: var(--fur);
 		font-size: 0.9375rem;

@@ -1,7 +1,8 @@
 import { isDay } from '#lib/dates.ts';
 import type { Scope } from '#lib/server/access.ts';
-import { deleteEntry, getEntry, readForm, saveEntry } from '#lib/server/entries.ts';
+import { getEntry, readForm, saveEntry } from '#lib/server/entries.ts';
 import { allTags } from '#lib/server/tags.ts';
+import { getTrashDays, trashEntry } from '#lib/server/trash.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -13,7 +14,8 @@ function find(id: string, scope: Scope) {
 
 export const load: PageServerLoad = ({ params, locals }) => ({
 	entry: find(params.id, locals.scope),
-	tags: locals.scope === 'all' ? allTags() : []
+	tags: locals.scope === 'all' ? allTags() : [],
+	trashDays: locals.scope === 'all' ? getTrashDays() : 0
 });
 
 export const actions: Actions = {
@@ -26,9 +28,9 @@ export const actions: Actions = {
 		await saveEntry({ id, ...entry });
 		redirect(303, `/?mes=${entry.day.slice(0, 7)}#dia-${entry.day}`);
 	},
-	delete: async ({ params, locals }) => {
+	delete: ({ params, locals }) => {
 		const { id, day } = find(params.id, locals.scope);
-		await deleteEntry(id);
+		trashEntry(id);
 		redirect(303, `/?mes=${day.slice(0, 7)}`);
 	}
 };

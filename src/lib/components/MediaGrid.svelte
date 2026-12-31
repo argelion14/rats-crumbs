@@ -3,7 +3,11 @@
 	import { page } from '$app/state';
 	import type { Media } from '#lib/types.ts';
 
-	let { media, linkToEntry = false }: { media: Media[]; linkToEntry?: boolean } = $props();
+	let {
+		media,
+		linkToEntry = false,
+		placeable = true
+	}: { media: Media[]; linkToEntry?: boolean; placeable?: boolean } = $props();
 
 	// A un lector el servidor no le da ni los originales ni las ubicaciones.
 	const admin = $derived(page.data.user?.role === 'admin');
@@ -70,7 +74,7 @@
 			<button type="button" onclick={() => dialog.close()}>Cerrar</button>
 			{#if linkToEntry}<a href="/nota/{open.entryId}">Ver la nota</a>{/if}
 			{#if admin}
-				{#if open.kind === 'image'}<a href="/mapa/{open.id}">Ubicación</a>{/if}
+				{#if open.kind === 'image' && placeable}<a href="/mapa/{open.id}">Ubicación</a>{/if}
 				<a href="/media/{open.id}/original" download>Descargar original</a>
 			{/if}
 		</div>

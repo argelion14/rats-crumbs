@@ -2,7 +2,7 @@ import type { Coords, Place } from '#lib/geo.ts';
 import { db } from './db.ts';
 
 const PHOTO = `SELECT m.id, m.entry_id AS entryId, m.name, m.lat, m.lon, m.taken_at AS takenAt, e.day
-	FROM media m JOIN entries e ON e.id = m.entry_id
+	FROM media m JOIN notes e ON e.id = m.entry_id
 	WHERE m.kind = 'image' AND m.status = 'ready'`;
 
 export type Photo = Omit<Place, 'lat' | 'lon'> & { name: string; lat: number | null; lon: number | null };

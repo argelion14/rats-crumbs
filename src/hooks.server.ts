@@ -4,6 +4,7 @@ import { startExports } from '#lib/server/exports.ts';
 import { startMediaWork } from '#lib/server/media.ts';
 import { isForeignRequest } from '#lib/server/origin.ts';
 import { startReminders } from '#lib/server/reminder.ts';
+import { startTrash } from '#lib/server/trash.ts';
 import { startUpdateChecks } from '#lib/server/updates.ts';
 import { accessState, startSetup } from '#lib/server/users.ts';
 import { THEME_COOKIE, themeOr } from '#lib/themes.ts';
@@ -15,6 +16,7 @@ export const init: ServerInit = async () => {
 	startUpdateChecks();
 	startReminders();
 	startMediaWork();
+	startTrash();
 	await startExports();
 };
 

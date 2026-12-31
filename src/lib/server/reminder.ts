@@ -119,13 +119,13 @@ export function saveSettings(next: Settings, now = Date.now()) {
 
 /** Hoy ya hay una nota: con fecha de hoy, o escrita hoy sobre otro día. */
 function wroteToday(day: string, timezone: string, now: number) {
-	if (db().prepare('SELECT 1 FROM entries WHERE day = ?').get(day)) return true;
-	const recent = db().prepare('SELECT created_at FROM entries WHERE created_at > ?').pluck().all(now - 26 * 60 * MINUTE);
+	if (db().prepare('SELECT 1 FROM notes WHERE day = ?').get(day)) return true;
+	const recent = db().prepare('SELECT created_at FROM notes WHERE created_at > ?').pluck().all(now - 26 * 60 * MINUTE);
 	return (recent as number[]).some((at) => localClock(at, timezone).day === day);
 }
 
 const canSummarise = (period: string) =>
-	!!db().prepare(`SELECT 1 FROM entries WHERE day LIKE ? || '-%'`).get(period) &&
+	!!db().prepare(`SELECT 1 FROM notes WHERE day LIKE ? || '-%'`).get(period) &&
 	!db().prepare('SELECT 1 FROM summaries WHERE period = ?').get(period);
 
 let failures = 0;

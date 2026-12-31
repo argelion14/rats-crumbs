@@ -87,6 +87,21 @@ export const MIGRATIONS: ((db: Database.Database) => unknown)[] = [
 			CREATE INDEX sessions_user ON sessions (user_id);
 			-- 1: «Solo para mí». Es también el valor de todas las notas que ya existían.
 			ALTER TABLE entries ADD COLUMN private INTEGER NOT NULL DEFAULT 1;
+		`),
+	// 5. Papelera.
+	(db) =>
+		db.exec(`
+			-- Cuándo fue a la papelera. NULL: no está en ella.
+			ALTER TABLE entries ADD COLUMN deleted_at INTEGER;
+			CREATE INDEX entries_deleted ON entries (deleted_at) WHERE deleted_at IS NOT NULL;
+			-- Las notas que no están en la papelera. Toda la app lee de aquí.
+			CREATE VIEW notes AS SELECT * FROM entries WHERE deleted_at IS NULL;
+			-- Archivos por borrar del disco. La fila se quita cuando ya no queda ninguno: si se corta, se sigue después.
+			CREATE TABLE purges (
+				id TEXT PRIMARY KEY,
+				kind TEXT NOT NULL,
+				file TEXT NOT NULL
+			) WITHOUT ROWID;
 		`)
 ];
 

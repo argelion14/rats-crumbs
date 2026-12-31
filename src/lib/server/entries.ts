@@ -2,7 +2,7 @@ import { parseMood } from '#lib/moods.ts';
 import type { Entry, Media, Tag } from '#lib/types.ts';
 import type { Scope } from './access.ts';
 import { db } from './db.ts';
-import { removeMedia } from './media.ts';
+import { dropMedia, purgeFiles } from './media.ts';
 
 const MEDIA = `id, entry_id AS entryId, kind, name, status, width, height, duration`;
 
@@ -10,7 +10,7 @@ const ENTRY = `id, day, body, mood, private`;
 type Row = Omit<Entry, 'media' | 'tags' | 'private'> & { private: number };
 
 /** Condición de las notas que se pueden leer. Quien consulta tiene que decir siempre con qué alcance. */
-const visible = (scope: Scope, table = 'entries') => (scope === 'all' ? '1' : `${table}.private = 0`);
+const visible = (scope: Scope, table = 'notes') => (scope === 'all' ? '1' : `${table}.private = 0`);
 
 function complete(rows: Row[]): Entry[] {
 	const media = db().prepare(`SELECT ${MEDIA} FROM media WHERE entry_id = ? ORDER BY position`);
@@ -30,14 +30,14 @@ function complete(rows: Row[]): Entry[] {
 export const entriesOfPeriod = (period: string, scope: Scope) =>
 	complete(
 		db()
-			.prepare(`SELECT ${ENTRY} FROM entries WHERE day LIKE ? || '-%' AND ${visible(scope)} ORDER BY day DESC, id DESC`)
+			.prepare(`SELECT ${ENTRY} FROM notes WHERE day LIKE ? || '-%' AND ${visible(scope)} ORDER BY day DESC, id DESC`)
 			.all(period) as Row[]
 	);
 
 /** Notas de un rango de días, los dos incluidos, de la más antigua a la más nueva. */
 export const entriesBetween = (from: string, to: string) =>
 	complete(
-		db().prepare(`SELECT ${ENTRY} FROM entries WHERE day BETWEEN ? AND ? ORDER BY day, id`).all(from, to) as Row[]
+		db().prepare(`SELECT ${ENTRY} FROM notes WHERE day BETWEEN ? AND ? ORDER BY day, id`).all(from, to) as Row[]
 	);
 
 export type Filter = { query?: string; tag?: number | null; mood?: number | null };
@@ -47,7 +47,7 @@ export const searchEntries = ({ query = '', tag = null, mood = null }: Filter, s
 	complete(
 		db()
 			.prepare(
-				`SELECT ${ENTRY} FROM entries
+				`SELECT ${ENTRY} FROM notes
 				 WHERE ${visible(scope)}
 				   AND (@query = '' OR instr(plain(body), plain(@query)) > 0)
 				   AND (@tag IS NULL OR id IN (SELECT entry_id FROM entry_tags WHERE tag_id = @tag))
@@ -58,7 +58,7 @@ export const searchEntries = ({ query = '', tag = null, mood = null }: Filter, s
 	);
 
 export function getEntry(id: number, scope: Scope) {
-	const row = db().prepare(`SELECT ${ENTRY} FROM entries WHERE id = ? AND ${visible(scope)}`).get(id);
+	const row = db().prepare(`SELECT ${ENTRY} FROM notes WHERE id = ? AND ${visible(scope)}`).get(id);
 	return row ? complete([row as Row])[0] : undefined;
 }
 
@@ -66,8 +66,8 @@ export function getEntry(id: number, scope: Scope) {
 export function neighbours(month: string, scope: Scope) {
 	const { previous, next } = db()
 		.prepare(
-			`SELECT (SELECT max(day) FROM entries WHERE day < ? || '-01' AND ${visible(scope)}) AS previous,
-			        (SELECT min(day) FROM entries WHERE day > ? || '-31' AND ${visible(scope)}) AS next`
+			`SELECT (SELECT max(day) FROM notes WHERE day < ? || '-01' AND ${visible(scope)}) AS previous,
+			        (SELECT min(day) FROM notes WHERE day > ? || '-31' AND ${visible(scope)}) AS next`
 		)
 		.get(month, month) as { previous: string | null; next: string | null };
 	return { previous: previous?.slice(0, 7) ?? null, next: next?.slice(0, 7) ?? null };
@@ -77,7 +77,7 @@ export const allMedia = (scope: Scope) =>
 	db()
 		.prepare(
 			`SELECT m.id, m.entry_id AS entryId, m.kind, m.name, m.status, m.width, m.height, m.duration, e.day
-			 FROM media m JOIN entries e ON e.id = m.entry_id
+			 FROM media m JOIN notes e ON e.id = m.entry_id
 			 WHERE ${visible(scope, 'e')} ORDER BY e.day DESC, e.id DESC, m.position`
 		)
 		.all() as (Media & { day: string })[];
@@ -97,7 +97,7 @@ export async function saveEntry(entry: Draft) {
 	const now = Date.now();
 	const { mood = null, tags = [] } = entry;
 	const hidden = Number(entry.private ?? true);
-	const { id, dropped } = db().transaction(() => {
+	const id = db().transaction(() => {
 		let id = entry.id;
 		if (id === undefined) {
 			id = Number(
@@ -119,16 +119,17 @@ export async function saveEntry(entry: Draft) {
 		);
 		entry.media.forEach((mediaId, position) => attach.run(id, position, mediaId, id));
 		const current = db().prepare('SELECT id FROM media WHERE entry_id = ?').all(id) as { id: string }[];
-		return { id, dropped: current.filter((m) => !entry.media.includes(m.id)) };
+		for (const media of current) if (!entry.media.includes(media.id)) dropMedia(media.id);
+		return id;
 	})();
-	for (const media of dropped) await removeMedia(media.id);
+	await purgeFiles();
 	return id;
 }
 
 /** Cambia varias notas a la vez. Devuelve cuántas han cambiado de verdad. */
 export const setPrivate = (ids: number[], hidden: boolean) =>
 	db().transaction(() => {
-		const update = db().prepare('UPDATE entries SET private = ? WHERE id = ? AND private <> ?');
+		const update = db().prepare('UPDATE entries SET private = ? WHERE id = ? AND private <> ? AND deleted_at IS NULL');
 		return ids.reduce((sum, id) => sum + update.run(Number(hidden), id, Number(hidden)).changes, 0);
 	})();
 
@@ -140,19 +141,19 @@ export const noteRows = (year: string, tag: number | null) =>
 		db()
 			.prepare(
 				`SELECT id, day, substr(body, 1, 120) AS text, private,
-				        (SELECT count(*) FROM media WHERE entry_id = entries.id) AS media
-				 FROM entries
+				        (SELECT count(*) FROM media WHERE entry_id = notes.id) AS media
+				 FROM notes
 				 WHERE day LIKE ? || '-%' AND (? IS NULL OR id IN (SELECT entry_id FROM entry_tags WHERE tag_id = ?))
 				 ORDER BY day DESC, id DESC`
 			)
 			.all(year, tag, tag) as (Omit<NoteRow, 'private'> & { private: number })[]
 	).map((row) => ({ ...row, private: !!row.private }) as NoteRow);
 
-export async function deleteEntry(id: number) {
-	const media = db().prepare('SELECT id FROM media WHERE entry_id = ?').all(id) as { id: string }[];
-	db().prepare('DELETE FROM entries WHERE id = ?').run(id);
-	for (const item of media) await removeMedia(item.id);
-}
+/** Las notas de la papelera, de la última borrada a la primera. */
+export const trashedEntries = () =>
+	complete(
+		db().prepare(`SELECT ${ENTRY}, deleted_at AS deletedAt FROM entries WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id DESC`).all() as Row[]
+	) as (Entry & { deletedAt: number })[];
 
 export function readForm(form: FormData) {
 	return {

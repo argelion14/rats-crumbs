@@ -25,10 +25,10 @@
 
 <dialog class="ask" bind:this={dialog} aria-labelledby="borrar">
 	<h2 id="borrar">¿Borrar esta nota?</h2>
-	<p>Se borrarán también sus fotos y vídeos, incluidos los originales. No se puede deshacer.</p>
+	<p>Irá a la papelera con sus fotos y vídeos{data.trashDays ? `. Desde ahí la puedes restaurar durante ${data.trashDays} días` : ', y desde ahí la puedes restaurar'}.</p>
 	<form method="POST" action="?/delete">
 		<button class="button quiet" type="button" onclick={() => dialog?.close()}>Cancelar</button>
-		<button class="button danger">Borrar nota</button>
+		<button class="button danger">Mover a la papelera</button>
 	</form>
 </dialog>
 

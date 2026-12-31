@@ -49,6 +49,14 @@ Cada nota admite varias etiquetas y un estado de ánimo de cinco niveles, los do
 
 Para filtrar, pulsa una etiqueta o un estado de ánimo en cualquier nota, o entra en **Filtrar por etiqueta o estado de ánimo**, debajo del calendario. Los filtros se combinan con el buscador.
 
+## Papelera
+
+Al borrar una nota va a la **Papelera**, enlazada debajo del calendario, con sus fotos y vídeos. Deja de verse en el resto de la app, y desde ahí se restaura completa, se borra para siempre o se vacía todo.
+
+Las notas de la papelera se borran solas a los 30 días. El plazo se cambia ahí mismo a 7, 30 o 90 días, o se desactiva. Las demás notas nunca se borran solas.
+
+El borrado definitivo elimina también el original, la miniatura y la versión ligera. Si se apaga el servidor a medias, termina al volver a arrancar. No borra tus copias de seguridad ni `diario-antes-de-actualizar.db`, que guarda el texto de las notas tal como estaban antes de la última actualización.
+
 ## Mapa de fotos
 
 Al subir una foto, el servidor lee del original dónde y cuándo se hizo (JPG, HEIC, PNG, WebP y AVIF) y la coloca en **Mapa**. Las fotos que ya tenías se leen solas al actualizar. Si una no tiene ubicación, aparece debajo del mapa para ponerla a mano. Para corregirla o quitarla, usa **Cambiar ubicación** en el mapa o **Ubicación** en el visor de fotos.

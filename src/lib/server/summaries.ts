@@ -113,7 +113,7 @@ export const listSummaries = () =>
 /** Años y meses con notas: los únicos de los que se puede hacer un resumen. */
 export function periodsWithEntries() {
 	const list = (length: number) =>
-		db().prepare('SELECT DISTINCT substr(day, 1, ?) AS period FROM entries ORDER BY period DESC').pluck().all(length) as string[];
+		db().prepare('SELECT DISTINCT substr(day, 1, ?) AS period FROM notes ORDER BY period DESC').pluck().all(length) as string[];
 	return { years: list(4), months: list(7) };
 }
 

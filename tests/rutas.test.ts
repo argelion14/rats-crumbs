@@ -127,6 +127,13 @@ const ROUTES: Record<string, Row[]> = {
 		['GET', '/administracion/notas', 303, 403, 200],
 		['POST', '/administracion/notas', 303, 403, 400, { ver: 'lectores' }]
 	],
+	'/papelera': [
+		['GET', '/papelera', 303, 403, 200],
+		['POST', '/papelera?/restore', 303, 403, 303, { id: '3' }],
+		['POST', '/papelera?/erase', 303, 403, 400, { id: '1' }],
+		['POST', '/papelera?/empty', 303, 403, 200, {}],
+		['POST', '/papelera?/days', 303, 403, 200, { dias: '90' }]
+	],
 	'/salir': [
 		['GET', '/salir', 303, 303, 303],
 		['POST', '/salir', 303, 303, 303, {}]

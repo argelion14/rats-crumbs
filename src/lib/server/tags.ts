@@ -13,14 +13,14 @@ export const sharedTags = () =>
 	db()
 		.prepare(
 			`SELECT id, name, color FROM tags
-			 WHERE id IN (SELECT tag_id FROM entry_tags JOIN entries ON entries.id = entry_id WHERE private = 0) ORDER BY key`
+			 WHERE id IN (SELECT tag_id FROM entry_tags JOIN notes ON notes.id = entry_id WHERE private = 0) ORDER BY key`
 		)
 		.all() as Tag[];
 
 export const tagsWithCount = () =>
 	db()
 		.prepare(
-			`SELECT id, name, color, (SELECT count(*) FROM entry_tags WHERE tag_id = tags.id) AS count
+			`SELECT id, name, color, (SELECT count(*) FROM entry_tags JOIN notes ON notes.id = entry_id WHERE tag_id = tags.id) AS count
 			 FROM tags ORDER BY key`
 		)
 		.all() as (Tag & { count: number })[];
