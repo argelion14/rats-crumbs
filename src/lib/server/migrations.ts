@@ -61,6 +61,32 @@ export const MIGRATIONS: ((db: Database.Database) => unknown)[] = [
 				picks TEXT,
 				generated_at INTEGER NOT NULL
 			) WITHOUT ROWID;
+		`),
+	// 4. Usuarios y notas «Solo para mí».
+	(db) =>
+		db.exec(`
+			CREATE TABLE users (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				name TEXT NOT NULL,
+				-- El nombre sin tildes ni mayúsculas, para no tener dos casi iguales.
+				key TEXT NOT NULL UNIQUE,
+				role TEXT NOT NULL CHECK (role IN ('admin', 'reader')),
+				password TEXT NOT NULL,
+				active INTEGER NOT NULL DEFAULT 1,
+				created_at INTEGER NOT NULL,
+				last_seen INTEGER
+			);
+			CREATE UNIQUE INDEX users_one_admin ON users (role) WHERE role = 'admin';
+			-- Las sesiones abiertas no eran de nadie en concreto: hay que volver a entrar una vez.
+			DROP TABLE sessions;
+			CREATE TABLE sessions (
+				token_hash TEXT PRIMARY KEY,
+				user_id INTEGER NOT NULL REFERENCES users (id) ON DELETE CASCADE,
+				expires_at INTEGER NOT NULL
+			);
+			CREATE INDEX sessions_user ON sessions (user_id);
+			-- 1: «Solo para mí». Es también el valor de todas las notas que ya existían.
+			ALTER TABLE entries ADD COLUMN private INTEGER NOT NULL DEFAULT 1;
 		`)
 ];
 

@@ -43,7 +43,7 @@ afterAll(() => {
 const idOf = (name: string) => tags.allTags().find((tag) => tag.name === name)!.id;
 
 test('la migración conserva los datos de la versión 0.1.0 y deja una copia', () => {
-	expect(entries.getEntry(7)).toMatchObject({
+	expect(entries.getEntry(7, 'all')).toMatchObject({
 		day: '2026-10-05',
 		body: 'Nota antigua',
 		mood: null,
@@ -84,14 +84,14 @@ test('una nota guarda varias etiquetas y borrar una no borra la nota', async () 
 		tags: [viajes, comida, comida, 9999],
 		media: []
 	});
-	expect(entries.getEntry(id)).toMatchObject({ mood: 5, tags: [{ name: 'Comida' }, { name: 'Viajes' }] });
+	expect(entries.getEntry(id, 'all')).toMatchObject({ mood: 5, tags: [{ name: 'Comida' }, { name: 'Viajes' }] });
 	expect(tags.tagsWithCount().find((tag) => tag.id === viajes)!.count).toBe(1);
 
 	tags.deleteTag(comida);
-	expect(entries.getEntry(id)).toMatchObject({ body: 'Pulpo en Vigo', tags: [{ name: 'Viajes' }] });
+	expect(entries.getEntry(id, 'all')).toMatchObject({ body: 'Pulpo en Vigo', tags: [{ name: 'Viajes' }] });
 
 	await entries.saveEntry({ id, day: '2026-12-01', body: 'Pulpo', mood: null, tags: [], media: [] });
-	expect(entries.getEntry(id)).toMatchObject({ mood: null, tags: [] });
+	expect(entries.getEntry(id, 'all')).toMatchObject({ mood: null, tags: [] });
 });
 
 test('filtra por texto, etiqueta y estado de ánimo a la vez', async () => {
@@ -102,7 +102,7 @@ test('filtra por texto, etiqueta y estado de ánimo a la vez', async () => {
 	const b = await save('Cena corta', 2, [amigos]);
 	const c = await save('Cena sola', 4, []);
 	const ids = (filter: Parameters<typeof entries.searchEntries>[0]) =>
-		entries.searchEntries(filter).map((entry) => entry.id).sort((x, y) => x - y);
+		entries.searchEntries(filter, 'all').map((entry) => entry.id).sort((x, y) => x - y);
 	expect(ids({ query: 'cena' })).toEqual([a, b, c]);
 	expect(ids({ tag: amigos })).toEqual([a, b]);
 	expect(ids({ mood: 4 })).toEqual([a, c]);

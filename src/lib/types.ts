@@ -1,3 +1,7 @@
+export type User = { id: number; name: string; role: 'admin' | 'reader' };
+
+export type Reader = { id: number; name: string; active: boolean; lastSeen: number | null };
+
 export type Media = {
 	id: string;
 	entryId: number | null;
@@ -33,6 +37,8 @@ export type Entry = {
 	body: string;
 	/** Del 1 (muy mal) al 5 (muy bien). */
 	mood: number | null;
+	/** «Solo para mí»: los lectores no la ven. */
+	private: boolean;
 	tags: Tag[];
 	media: Media[];
 };

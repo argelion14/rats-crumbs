@@ -65,7 +65,7 @@ function suggest(period: string, entries: Entry[]): Picks {
 const isShownPhoto = (media: Media) => media.kind === 'image' && media.status === 'ready';
 
 export function computeStats(period: string): Stats {
-	const entries = entriesOfPeriod(period);
+	const entries = entriesOfPeriod(period, 'all');
 	const media = entries.flatMap((entry) => entry.media);
 	const tags = new Map<number, Stats['tags'][number]>();
 	for (const { id, name, color } of entries.flatMap((entry) => entry.tags))
@@ -124,7 +124,7 @@ export function getSummary(period: string) {
 	if (!row) return;
 	const stats: Stats = JSON.parse(row.stats);
 	const picks: Picks = row.picks ? JSON.parse(row.picks) : stats.suggested;
-	const all = entriesOfPeriod(period).reverse();
+	const all = entriesOfPeriod(period, 'all').reverse();
 	return {
 		period,
 		note: row.note,

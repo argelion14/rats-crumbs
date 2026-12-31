@@ -7,6 +7,7 @@
 	import type { LayoutProps } from './$types';
 
 	let { data, children }: LayoutProps = $props();
+	const admin = $derived(data.user?.role === 'admin');
 	const current = (path: string) => (page.url.pathname === path ? 'page' : undefined);
 </script>
 
@@ -15,14 +16,17 @@
 	<title>Rat's Crumbs</title>
 </svelte:head>
 
-{#if data.loggedIn}
+{#if data.user}
 	<header>
 		<a class="brand" href="/"><img src={favicon} alt="" width="28" height="28" />Rat's Crumbs</a>
 		<nav aria-label="Principal">
 			<a href="/" aria-current={current('/')}>Diario</a>
 			<a href="/galeria" aria-current={current('/galeria')}>Fotos y vídeos</a>
-			<a href="/mapa" aria-current={current('/mapa')}>Mapa</a>
-			<a href="/resumenes" aria-current={current('/resumenes')}>Resúmenes</a>
+			{#if admin}
+				<a href="/mapa" aria-current={current('/mapa')}>Mapa</a>
+				<a href="/resumenes" aria-current={current('/resumenes')}>Resúmenes</a>
+				<a href="/administracion" aria-current={current('/administracion')}>Administración</a>
+			{/if}
 		</nav>
 		<form class="search" action="/buscar" role="search">
 			<input
@@ -41,20 +45,26 @@
 				{/each}
 			{/if}
 		</form>
-		<a class="settings" href="/ajustes" aria-current={current('/ajustes')}>Ajustes</a>
+		{#if admin}
+			<a class="settings" href="/ajustes" aria-current={current('/ajustes')}>Ajustes</a>
+		{:else}
+			<a class="settings" href="/cuenta" aria-current={current('/cuenta')}>Mi cuenta</a>
+		{/if}
 		<form class="out" method="POST" action="/salir"><button>Salir</button></form>
 	</header>
 {/if}
 
 {@render children()}
 
-{#if data.version}
+{#if data.user}
 	<footer>
-		<a href="/acerca" aria-current={current('/acerca')}>
-			Rat's Crumbs {data.version.current === 'dev' ? 'dev' : `v${data.version.current}`}
-		</a>
-		{#if noticeOf(data.version) === 'available'}
-			<a class="new" href="/acerca">{noticeText(data.version)}</a>
+		{#if data.version}
+			<a href="/acerca" aria-current={current('/acerca')}>
+				Rat's Crumbs {data.version.current === 'dev' ? 'dev' : `v${data.version.current}`}
+			</a>
+			{#if noticeOf(data.version) === 'available'}
+				<a class="new" href="/acerca">{noticeText(data.version)}</a>
+			{/if}
 		{/if}
 		<div class="theme"><ThemePicker theme={data.theme} /></div>
 	</footer>
@@ -101,8 +111,9 @@
 		box-shadow: inset 0 -3px var(--crumb);
 	}
 	.search {
+		flex: 1 1 8rem;
+		max-width: 16rem;
 		margin-left: auto;
-		width: 16rem;
 	}
 	.out button {
 		min-height: 2.75rem;
@@ -147,7 +158,9 @@
 		}
 		.search {
 			order: 3;
+			flex: none;
 			width: 100%;
+			max-width: none;
 		}
 	}
 </style>

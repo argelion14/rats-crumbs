@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { refreshAll } from '$app/navigation';
 	import { dayTitle, fullDate } from '#lib/dates.ts';
+	import { page } from '$app/state';
 	import type { Entry } from '#lib/types.ts';
 	import { moodName } from '#lib/moods.ts';
 	import MediaGrid from './MediaGrid.svelte';
@@ -9,6 +10,7 @@
 
 	let { entries, showYear = false }: { entries: Entry[]; showYear?: boolean } = $props();
 
+	const admin = $derived(page.data.user?.role === 'admin');
 	const days = $derived([...Map.groupBy(entries, (entry) => entry.day)]);
 	const waiting = $derived(entries.some((entry) => entry.media.some((m) => m.status === 'pending')));
 
@@ -34,7 +36,10 @@
 					{#each entry.tags as tag (tag.id)}
 						<a href="/buscar?etiqueta={tag.id}"><TagChip {tag} /></a>
 					{/each}
-					<a class="edit" href="/nota/{entry.id}">Editar</a>
+					{#if admin}
+						{#if !entry.private}<span class="shared">Compartida con los lectores</span>{/if}
+						<a class="edit" href="/nota/{entry.id}">Editar</a>
+					{/if}
 				</div>
 			</article>
 		{/each}
@@ -70,7 +75,8 @@
 		flex-wrap: wrap;
 		gap: 0 1.125rem;
 	}
-	.foot a {
+	.foot a,
+	.shared {
 		display: inline-flex;
 		align-items: center;
 		gap: 0.375rem;

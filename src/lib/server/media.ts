@@ -5,6 +5,7 @@ import { link, readdir, rename, rm, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
+import type { Scope } from './access.ts';
 import { db, dirs } from './db.ts';
 import { readPhotoInfo } from './exif.ts';
 
@@ -40,8 +41,17 @@ const paths = (id: string, kind: Media['kind']) => ({
 /** La imagen de la que sale la foto de un PDF: de los vídeos, su miniatura. Ninguna lleva dentro la ubicación. */
 export const photoSource = (id: string, kind: Media['kind']) => paths(id, kind)[kind === 'image' ? 'ver' : 'mini'];
 
-export function mediaFile(id: string, version: string) {
-	const row = db().prepare('SELECT * FROM media WHERE id = ?').get(id) as Row | undefined;
+/**
+ * Un lector solo abre los archivos de notas compartidas, y no los originales: llevan dentro la ubicación.
+ */
+export function mediaFile(id: string, version: string, scope: Scope) {
+	if (scope !== 'all' && version === 'original') return;
+	const row = db()
+		.prepare(
+			`SELECT * FROM media WHERE id = ?
+			 ${scope === 'all' ? '' : 'AND entry_id IN (SELECT id FROM entries WHERE private = 0)'}`
+		)
+		.get(id) as Row | undefined;
 	if (!row) return;
 	if (version === 'original')
 		return { path: join(dirs.originals, row.file), mime: fileType(row.file)[1], download: row.name };

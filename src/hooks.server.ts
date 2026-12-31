@@ -1,14 +1,17 @@
-import { hasPassword, isLoggedIn } from '#lib/server/auth.ts';
+import { access } from '#lib/server/access.ts';
+import { currentUser } from '#lib/server/auth.ts';
 import { startExports } from '#lib/server/exports.ts';
 import { startMediaWork } from '#lib/server/media.ts';
 import { isForeignRequest } from '#lib/server/origin.ts';
 import { startReminders } from '#lib/server/reminder.ts';
 import { startUpdateChecks } from '#lib/server/updates.ts';
+import { accessState, startSetup } from '#lib/server/users.ts';
 import { THEME_COOKIE, themeOr } from '#lib/themes.ts';
-import { redirect } from '@sveltejs/kit';
+import { error, redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 
 export const init: ServerInit = async () => {
+	startSetup();
 	startUpdateChecks();
 	startReminders();
 	startMediaWork();
@@ -20,11 +23,17 @@ export const handle: Handle = async ({ event, resolve }) => {
 	if (isForeignRequest(request, request.headers.get('host')))
 		return new Response('Petición rechazada: viene de otra web.', { status: 403 });
 
-	locals.loggedIn = isLoggedIn(cookies);
-	const isPublic = ['/entrar', '/empezar', '/health'].includes(event.route.id ?? '');
-	if (!locals.loggedIn && !isPublic) {
-		if (/^\/(api|media)\//.test(url.pathname)) return new Response('Hay que entrar.', { status: 401 });
-		redirect(303, hasPassword() ? '/entrar' : '/empezar');
+	locals.user = currentUser(cookies);
+	locals.scope = locals.user?.role === 'admin' ? 'all' : 'shared';
+	const allowed = access(locals.user, event.route.id, request.method);
+	const isFile = /^\/(api|media)\//.test(url.pathname);
+	if (allowed === 'login') {
+		if (isFile) return new Response('Hay que entrar.', { status: 401 });
+		redirect(303, accessState() === 'setup' ? '/empezar' : '/entrar');
+	}
+	if (allowed === 'forbidden') {
+		if (isFile) return new Response('No tienes permiso.', { status: 403 });
+		error(403, 'Esta página solo la puede abrir el administrador.');
 	}
 
 	// El tema va ya en el HTML, para que la página no parpadee con otros colores al abrirse.
@@ -32,6 +41,8 @@ export const handle: Handle = async ({ event, resolve }) => {
 	const response = await resolve(event, {
 		transformPageChunk: ({ html }) => html.replace('%tema%', theme)
 	});
+	// Que al salir, o al ocultar una nota, no quede una copia en el navegador.
+	if (!response.headers.has('Cache-Control')) response.headers.set('Cache-Control', 'private, no-cache');
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('X-Frame-Options', 'DENY');
 	response.headers.set('Referrer-Policy', 'same-origin');

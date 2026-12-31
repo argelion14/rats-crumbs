@@ -8,6 +8,15 @@ export class TagError extends Error {}
 
 export const allTags = () => db().prepare('SELECT id, name, color FROM tags ORDER BY key').all() as Tag[];
 
+/** Las que llevan las notas compartidas: un lector no debe ver ni el nombre de las demás. */
+export const sharedTags = () =>
+	db()
+		.prepare(
+			`SELECT id, name, color FROM tags
+			 WHERE id IN (SELECT tag_id FROM entry_tags JOIN entries ON entries.id = entry_id WHERE private = 0) ORDER BY key`
+		)
+		.all() as Tag[];
+
 export const tagsWithCount = () =>
 	db()
 		.prepare(

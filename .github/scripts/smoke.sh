@@ -35,7 +35,13 @@ test "$(curl -s -o /dev/null -w '%{http_code}' "$url/api/exportaciones")" = 401
 
 # Una nota con tildes y emojis, y su PDF: comprueba Typst, sus fuentes y los permisos de la carpeta.
 send() { curl -fsS -b "$tmp/cookies" -c "$tmp/cookies" -H "Origin: $url" "$@"; }
-send -o /dev/null --data-urlencode password=prueba-de-humo --data-urlencode repeat=prueba-de-humo "$url/empezar"
+code=$(docker logs "$name" 2>&1 | sed -n 's/^Código para crear el administrador: //p')
+send -o /dev/null --data-urlencode "code=$code" --data-urlencode name=prueba --data-urlencode password=prueba-de-humo \
+  --data-urlencode repeat=prueba-de-humo "$url/empezar"
+docker exec "$name" node scripts/recuperar-acceso.js | grep -q '^Usuario: prueba$'
+test "$(curl -s -o /dev/null -w '%{http_code}' -b "$tmp/cookies" "$url/api/version")" = 401
+password=$(docker exec "$name" node scripts/recuperar-acceso.js | sed -n 's/^Contraseña nueva: //p')
+send -o /dev/null --data-urlencode name=prueba --data-urlencode "password=$password" "$url/entrar"
 send -o /dev/null --data-urlencode day=2026-12-06 --data-urlencode 'body=Mañana, café y pingüinos 👩‍👩‍👧‍👦 🎉' "$url/"
 send -o /dev/null --data-urlencode alcance=todo "$url/exportar?/create"
 for _ in {1..30}; do

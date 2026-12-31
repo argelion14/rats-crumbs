@@ -109,5 +109,5 @@ test('volver a generar conserva el texto y la selección propia', async () => {
 	expect(summaries.listSummaries()).toEqual(['2026-12']);
 	summaries.deleteSummary('2026-12');
 	expect(summaries.getSummary('2026-12')).toBeUndefined();
-	expect(entries.entriesOfPeriod('2026-12')).toHaveLength(4);
+	expect(entries.entriesOfPeriod('2026-12', 'all')).toHaveLength(4);
 });

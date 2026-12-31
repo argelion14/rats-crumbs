@@ -13,7 +13,8 @@ npx vitest run tests/temas.test.ts          # un solo archivo
 
 ## Dónde está cada cosa
 
-- `src/hooks.server.ts`: control de sesión, rechazo de peticiones de otras webs, cabeceras y tema. Toda ruta pide sesión salvo las de `isPublic`; `/api` y `/media` responden 401 en vez de redirigir.
+- `src/hooks.server.ts`: sesión, permisos, rechazo de peticiones de otras webs, cabeceras y tema. `/api` y `/media` responden 401 o 403 en vez de redirigir.
+- `src/lib/server/access.ts`: qué rutas son públicas y cuáles puede usar un lector. Una ruta nueva queda solo para el administrador. `tests/rutas.test.ts` exige una fila por ruta y acción.
 - `src/lib/server/`: lo que toca disco, base de datos o red. `db.ts` crea las tablas de la primera versión y `migrations.ts` aplica los cambios posteriores.
 - `src/lib/`: código compartido con el navegador. `src/lib/themes.ts` y `src/app.css` definen los temas.
 - `src/lib/server/export.typ`: plantilla de los PDF. Los textos le llegan en `data.json`, nunca dentro de la plantilla.
@@ -30,6 +31,7 @@ npx vitest run tests/temas.test.ts          # un solo archivo
 ## Cuidado con
 
 - **Datos reales.** `datos/` y el contenedor `rats-crumbs` (puerto 8420) pueden ser el diario del usuario. Para probar, usa otra `DATA_DIR`, otro puerto y otro nombre de contenedor.
+- **Notas «Solo para mí».** Toda consulta que llegue a un lector recibe `locals.scope`. No pases `'all'` desde una ruta que él pueda abrir.
 - **Cambiar tablas.** Hay instalaciones con datos. Añade un paso al final de `MIGRATIONS`, sin tocar los anteriores ni las tablas de `db.ts`, y pruébalo con una base de la versión publicada. Que solo añada: así se puede volver a la versión anterior.
 - **Se entra por HTTP** desde la red de casa. No hay `navigator.clipboard` ni otras API que exigen HTTPS, y las cookies no pueden ser siempre `secure`.
 - **Ubicaciones.** Lo puesto a mano (`place_edited`) manda sobre los metadatos. A OpenStreetMap solo se le piden teselas; no le envíes coordenadas, textos ni fotos.

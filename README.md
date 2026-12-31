@@ -13,11 +13,35 @@ cp .env.example .env    # elige aquí la carpeta de datos
 docker compose up -d
 ```
 
-Abre `http://IP-DEL-SERVIDOR:8420` y crea la contraseña. Hazlo nada más arrancar: hasta que exista, cualquiera de tu red podría crearla.
+Abre `http://IP-DEL-SERVIDOR:8420` y crea tu usuario de administrador. Te pedirá un código de un solo uso que aparece en los registros del contenedor, para que nadie de tu red se te adelante:
+
+```sh
+docker compose logs diario
+```
+
+El código cambia cada vez que se reinicia el contenedor: usa el último.
 
 Las fotos y los vídeos ocupan mucho, así que en `CARPETA_DATOS` conviene poner una carpeta de un disco grande.
 
 **No abras el puerto 8420 en el router.** La conexión de casa va sin cifrar y el acceso desde fuera necesita HTTPS o una red privada.
+
+## Usuarios y notas compartidas
+
+Hay un solo administrador, tú, y los **lectores** que crees en **Administración**. No hay registro público. Ahí también les cambias la contraseña, los desactivas, los borras y ves cuándo entraron por última vez. Desactivar a alguien o cambiar su contraseña cierra todas sus sesiones al momento.
+
+| | Administrador | Lector |
+| --- | --- | --- |
+| Notas, calendario, buscador y galería | Todo | Solo lo compartido |
+| Escribir, subir, editar y borrar | Sí | No |
+| Descargar los archivos originales | Sí | No |
+| Mapa, resúmenes, PDF, ajustes y administración | Sí | No |
+| Cambiar su propia contraseña | Sí | Sí |
+
+Los lectores no reciben los originales porque pueden llevar dentro la ubicación de la foto. Ven la versión ligera, que no la lleva.
+
+Cada nota tiene la casilla **Solo para mí**, marcada al escribir una nueva. Mientras lo esté, los lectores no la ven en ningún sitio ni pueden abrir sus archivos con el enlace directo. Para cambiar muchas a la vez, entra en **Administración → Elegir qué notas se comparten**.
+
+Tras 10 intentos fallidos con un usuario hay que esperar 15 minutos.
 
 ## Etiquetas y estado de ánimo
 
@@ -98,6 +122,14 @@ Para quedarte en una versión, pon `VERSION_DIARIO=0.1.0` en `.env`. Para volver
 
 El servidor pregunta a GitHub cada 6 horas. Se cambia en `.env` con `HORAS_ENTRE_CONSULTAS` (de 1 a 168) o se apaga con `BUSCAR_ACTUALIZACIONES=no`.
 
+### Al pasar a la versión con usuarios
+
+1. **Haz una copia de seguridad** (más abajo).
+2. Actualiza y abre el diario. Se habrá cerrado tu sesión.
+3. Escribe tu contraseña de siempre y elige tu nombre de usuario. Solo se pide una vez.
+
+Todas las notas que ya tenías quedan como **Solo para mí**. No se puede volver a una versión anterior sin restaurar la copia.
+
 ### Si lo instalaste compilando en el servidor
 
 Conserva tu `.env`: mientras `CARPETA_DATOS` no cambie, los datos son los mismos. Haz una copia de seguridad y después:
@@ -127,10 +159,10 @@ docker compose start
 ## Si olvidas la contraseña
 
 ```sh
-docker compose exec diario node scripts/borrar-contrasena.js
+docker compose exec diario node scripts/recuperar-acceso.js
 ```
 
-Al abrir el diario te pedirá una nueva. Las notas no se tocan.
+Muestra tu usuario y una contraseña nueva, y cierra tus sesiones. Entra con ella y cámbiala en **Ajustes → Mi cuenta**. Las notas no se tocan. A un lector se la cambias tú en **Administración**.
 
 ## Cómo funciona
 

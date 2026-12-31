@@ -13,6 +13,10 @@
 
 <main class="page">
 	<h1>Ajustes</h1>
+	<section aria-labelledby="cuenta">
+		<h2 id="cuenta">Mi cuenta</h2>
+		<p><a href="/cuenta">Cambiar mi contraseña</a></p>
+	</section>
 	<section aria-labelledby="exportar">
 		<h2 id="exportar">Exportar a PDF</h2>
 		<p>Todo el diario, unas fechas o un resumen, con sus fotos. <a href="/exportar">Crear un PDF</a></p>

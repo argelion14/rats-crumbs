@@ -74,7 +74,7 @@ const status = (id: string) =>
 	(db().prepare('SELECT status FROM media WHERE id = ?').get(id) as { status: string }).status;
 
 test('al subir una foto guarda su ubicación, y lo puesto a mano manda', async () => {
-	db().prepare(`INSERT INTO entries VALUES (1, '2026-12-07', '', 0, 0, NULL)`).run();
+	db().prepare(`INSERT INTO entries (id, day, body, created_at, updated_at) VALUES (1, '2026-12-07', '', 0, 0)`).run();
 	const upload = join(dirs.uploads, 'nueva');
 	await photo(upload);
 	await media.addMedia('nueva', 'IMG_1.JPG');

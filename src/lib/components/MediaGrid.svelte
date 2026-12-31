@@ -1,9 +1,12 @@
 <script lang="ts">
 	import { clock } from '#lib/dates.ts';
+	import { page } from '$app/state';
 	import type { Media } from '#lib/types.ts';
 
 	let { media, linkToEntry = false }: { media: Media[]; linkToEntry?: boolean } = $props();
 
+	// A un lector el servidor no le da ni los originales ni las ubicaciones.
+	const admin = $derived(page.data.user?.role === 'admin');
 	let dialog: HTMLDialogElement;
 	let openId = $state<string>();
 	const ready = $derived(media.filter((item) => item.status === 'ready'));
@@ -52,7 +55,7 @@
 						<p>Preparando {noun(item)}</p>
 					{:else}
 						<p>No se puede mostrar este {item.kind === 'image' ? 'archivo de foto' : 'vídeo'}</p>
-						<a href="/media/{item.id}/original" download>Descargar original</a>
+						{#if admin}<a href="/media/{item.id}/original" download>Descargar original</a>{/if}
 					{/if}
 				</div>
 			{/if}
@@ -66,8 +69,10 @@
 		<div class="bar">
 			<button type="button" onclick={() => dialog.close()}>Cerrar</button>
 			{#if linkToEntry}<a href="/nota/{open.entryId}">Ver la nota</a>{/if}
-			{#if open.kind === 'image'}<a href="/mapa/{open.id}">Ubicación</a>{/if}
-			<a href="/media/{open.id}/original" download>Descargar original</a>
+			{#if admin}
+				{#if open.kind === 'image'}<a href="/mapa/{open.id}">Ubicación</a>{/if}
+				<a href="/media/{open.id}/original" download>Descargar original</a>
+			{/if}
 		</div>
 		{#key open.id}
 			{#if open.kind === 'image'}

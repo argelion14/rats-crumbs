@@ -31,6 +31,7 @@
 	const start = untrack(() => entry);
 	let body = $state(start?.body ?? '');
 	let mood = $state(start?.mood ?? null);
+	let hidden = $state(start?.private ?? true);
 	let selected = $state(start?.tags.map((tag) => tag.id) ?? []);
 	let day = $state(start?.day ?? today());
 	let items = $state<Item[]>(
@@ -144,6 +145,7 @@
 				if (!entry) {
 					body = '';
 					mood = null;
+					hidden = true;
 					selected = [];
 					items = [];
 					day = today();
@@ -189,6 +191,10 @@
 	<div class="about">
 		<MoodPicker bind:mood onchange={() => (dirty = true)} />
 		<TagPicker {tags} bind:selected onchange={() => (dirty = true)} />
+		<label class="check">
+			<input type="checkbox" name="private" bind:checked={hidden} onchange={() => (dirty = true)} />
+			<span>Solo para mí <span class="hint">{hidden ? '' : 'Los lectores podrán ver esta nota'}</span></span>
+		</label>
 	</div>
 
 	{#if message}<p class="error" role="alert">{message}</p>{/if}
@@ -296,6 +302,18 @@
 		margin-top: 0.75rem;
 		padding-top: 0.75rem;
 		border-top: 1.5px solid var(--line);
+	}
+	.check {
+		align-items: center;
+		min-height: 2.75rem;
+	}
+	.check input {
+		margin: 0;
+	}
+	.hint {
+		margin-left: 0.5rem;
+		color: var(--fur);
+		font-size: 0.9375rem;
 	}
 	.actions {
 		display: flex;

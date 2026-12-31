@@ -1,58 +1,52 @@
+import type { User } from '#lib/types.ts';
 import type { Cookies } from '@sveltejs/kit';
-import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
-import { promisify } from 'node:util';
+import { createHash, randomBytes } from 'node:crypto';
 import { db } from './db.ts';
 
-const derive = promisify(scrypt) as (password: string, salt: Buffer, length: number) => Promise<Buffer>;
 const COOKIE = 'sesion';
 const SESSION_DAYS = 90;
-export const MIN_PASSWORD = 10;
+const MINUTE = 60_000;
 
 const sha = (token: string) => createHash('sha256').update(token).digest('hex');
 
-export function hasPassword() {
-	return !!db().prepare(`SELECT 1 FROM settings WHERE key = 'password'`).get();
-}
-
-/** Guarda la primera contraseña. Devuelve false si ya había una. */
-export async function createPassword(password: string) {
-	const salt = randomBytes(16);
-	const hash = await derive(password, salt, 64);
-	const value = `${salt.toString('hex')}:${hash.toString('hex')}`;
-	return (
-		db().prepare(`INSERT OR IGNORE INTO settings (key, value) VALUES ('password', ?)`).run(value)
-			.changes === 1
-	);
-}
-
-export async function checkPassword(password: string) {
-	const row = db().prepare(`SELECT value FROM settings WHERE key = 'password'`).get() as
-		| { value: string }
-		| undefined;
-	if (!row) return false;
-	const [salt, hash] = row.value.split(':').map((part) => Buffer.from(part, 'hex'));
-	return timingSafeEqual(await derive(password, salt, 64), hash);
-}
-
-const WINDOW = 15 * 60_000;
-const MAX_ATTEMPTS = 10;
+const WINDOW = 15 * MINUTE;
+const MAX_PER_USER = 10;
+const MAX_PER_IP = 40;
 const attempts = new Map<string, number[]>();
 
-/** Cuenta un intento de entrada. Devuelve false cuando hay demasiados en 15 minutos. */
-export function allowAttempt(ip: string, now = Date.now()) {
-	const recent = (attempts.get(ip) ?? []).filter((at) => now - at < WINDOW);
-	const allowed = recent.length < MAX_ATTEMPTS;
-	if (allowed) recent.push(now);
-	attempts.set(ip, recent);
-	return allowed;
-}
-export const clearAttempts = (ip: string) => attempts.delete(ip);
+export const TOO_MANY = 'Demasiados intentos. Espera 15 minutos y vuelve a probar.';
 
-export function startSession(cookies: Cookies, request: Request) {
+/**
+ * Cuenta un intento por usuario y otro por dirección. Devuelve null si ya hay demasiados en 15 minutos y, si no,
+ * una función que lo retira cuando la contraseña era buena. Se cuenta antes de comprobarla: si no, muchas
+ * peticiones a la vez se saltarían el límite.
+ */
+export function takeAttempt(ip: string, name: string, now = Date.now()) {
+	for (const [key, times] of attempts) if (now - times.at(-1)! >= WINDOW) attempts.delete(key);
+	const user = `${ip} ${name.trim().toLowerCase().slice(0, 60)}`;
+	const recent = (key: string) => (attempts.get(key) ?? []).filter((at) => now - at < WINDOW);
+	const [byUser, byIp] = [recent(user), recent(ip)];
+	if (byUser.length >= MAX_PER_USER || byIp.length >= MAX_PER_IP) return null;
+	attempts.set(user, [...byUser, now]);
+	attempts.set(ip, [...byIp, now]);
+	return () => {
+		attempts.delete(user);
+		// Los fallos con otros usuarios siguen contando: un lector no puede ponerlos a cero entrando con el suyo.
+		const left = attempts.get(ip) ?? [];
+		left.splice(left.indexOf(now), 1);
+		if (!left.length) attempts.delete(ip);
+	};
+}
+
+export function startSession(user: User, cookies: Cookies, request: Request) {
 	const token = randomBytes(32).toString('base64url');
 	const maxAge = SESSION_DAYS * 86_400;
-	db().prepare('DELETE FROM sessions WHERE expires_at < ?').run(Date.now());
-	db().prepare('INSERT INTO sessions VALUES (?, ?)').run(sha(token), Date.now() + maxAge * 1000);
+	const now = Date.now();
+	db().prepare('DELETE FROM sessions WHERE expires_at < ?').run(now);
+	db()
+		.prepare('INSERT INTO sessions (token_hash, user_id, expires_at) VALUES (?, ?, ?)')
+		.run(sha(token), user.id, now + maxAge * 1000);
+	db().prepare('UPDATE users SET last_seen = ? WHERE id = ?').run(now, user.id);
 	cookies.set(COOKIE, token, {
 		path: '/',
 		httpOnly: true,
@@ -63,12 +57,20 @@ export function startSession(cookies: Cookies, request: Request) {
 	});
 }
 
-export function isLoggedIn(cookies: Cookies) {
+/** Quién abre la página. Se mira en cada petición: desactivar a alguien tiene efecto al momento. */
+export function currentUser(cookies: Cookies, now = Date.now()): User | null {
 	const token = cookies.get(COOKIE);
-	if (!token) return false;
-	return !!db()
-		.prepare('SELECT 1 FROM sessions WHERE token_hash = ? AND expires_at > ?')
-		.get(sha(token), Date.now());
+	if (!token) return null;
+	const row = db()
+		.prepare(
+			`SELECT u.id, u.name, u.role, u.last_seen AS seen FROM sessions s JOIN users u ON u.id = s.user_id
+			 WHERE s.token_hash = ? AND s.expires_at > ? AND u.active = 1`
+		)
+		.get(sha(token), now) as (User & { seen: number | null }) | undefined;
+	if (!row) return null;
+	const { seen, ...user } = row;
+	if (now - (seen ?? 0) > 5 * MINUTE) db().prepare('UPDATE users SET last_seen = ? WHERE id = ?').run(now, user.id);
+	return user;
 }
 
 export function endSession(cookies: Cookies) {

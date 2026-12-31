@@ -6,10 +6,11 @@
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
+	const admin = $derived(data.user?.role === 'admin');
 </script>
 
 <main class="page">
-	<div class="write"><Composer tags={data.tags} message={form?.message} /></div>
+	{#if admin}<div class="write"><Composer tags={data.tags} message={form?.message} /></div>{/if}
 	<aside>
 		<Trail {...data} />
 		<a class="filter" href="/buscar">Filtrar por etiqueta o estado de ánimo</a>
@@ -22,6 +23,8 @@
 				{#if data.previous}
 					Todavía no hay notas en {monthTitle(data.month).toLowerCase()}.
 					<a href="/?mes={data.previous}">Ver {monthTitle(data.previous).toLowerCase()}</a>
+				{:else if !admin}
+					Todavía no hay notas compartidas contigo.
 				{:else}
 					Escribe tu primera nota. Vale cualquier cosa: lo que has comido, un paseo, algo que te ha hecho gracia.
 				{/if}

@@ -3,7 +3,7 @@ import { THEME_COOKIE, themeOr } from '#lib/themes.ts';
 import type { LayoutServerLoad } from './$types';
 
 export const load: LayoutServerLoad = ({ locals, cookies }) => ({
-	loggedIn: locals.loggedIn,
+	user: locals.user && { name: locals.user.name, role: locals.user.role },
 	theme: themeOr(cookies.get(THEME_COOKIE)),
-	version: locals.loggedIn ? versionInfo() : null
+	version: locals.user?.role === 'admin' ? versionInfo() : null
 });
