@@ -19,6 +19,10 @@ Las fotos y los vídeos ocupan mucho, así que en `CARPETA_DATOS` conviene poner
 
 **No abras el puerto 8420 en el router.** La conexión de casa va sin cifrar y el acceso desde fuera necesita HTTPS o una red privada.
 
+## Temas
+
+Al pie de cada página se elige el tema: **Automático** (claro u oscuro, según el sistema), **Claro**, **Oscuro**, **Invernal** o **Primaveral**. Cada navegador recuerda el suyo.
+
 ## Actualizar
 
 El pie de página muestra la versión instalada y avisa cuando hay otra más nueva. En **Acerca de** están las notas de la versión y el comando, que se ejecuta en el servidor, en la carpeta del diario:

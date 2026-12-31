@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
+	import ThemePicker from '#lib/components/ThemePicker.svelte';
 	import { noticeOf, noticeText } from '#lib/version.ts';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
@@ -45,6 +46,7 @@
 		{#if noticeOf(data.version) === 'available'}
 			<a class="new" href="/acerca">{noticeText(data.version)}</a>
 		{/if}
+		<div class="theme"><ThemePicker theme={data.theme} /></div>
 	</footer>
 {/if}
 
@@ -95,6 +97,7 @@
 	footer {
 		display: flex;
 		flex-wrap: wrap;
+		align-items: center;
 		gap: 0 1.5rem;
 		width: min(100% - 2rem, 70rem);
 		margin: 0 auto;
@@ -104,6 +107,9 @@
 	}
 	footer a {
 		padding: 0.6rem 0;
+	}
+	.theme {
+		margin-left: auto;
 	}
 	footer .new {
 		color: var(--tail);

@@ -2,6 +2,7 @@ import { hasPassword, isLoggedIn } from '#lib/server/auth.ts';
 import { startMediaWork } from '#lib/server/media.ts';
 import { isForeignRequest } from '#lib/server/origin.ts';
 import { startUpdateChecks } from '#lib/server/updates.ts';
+import { THEME_COOKIE, themeOr } from '#lib/themes.ts';
 import { redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 
@@ -22,7 +23,11 @@ export const handle: Handle = async ({ event, resolve }) => {
 		redirect(303, hasPassword() ? '/entrar' : '/empezar');
 	}
 
-	const response = await resolve(event);
+	// El tema va ya en el HTML, para que la página no parpadee con otros colores al abrirse.
+	const theme = themeOr(cookies.get(THEME_COOKIE));
+	const response = await resolve(event, {
+		transformPageChunk: ({ html }) => html.replace('%tema%', theme)
+	});
 	response.headers.set('X-Content-Type-Options', 'nosniff');
 	response.headers.set('X-Frame-Options', 'DENY');
 	response.headers.set('Referrer-Policy', 'same-origin');
