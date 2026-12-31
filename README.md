@@ -10,7 +10,7 @@ Necesitas Docker con Compose.
 git clone https://github.com/argelion14/rats-crumbs.git
 cd rats-crumbs
 cp .env.example .env    # elige aquí la carpeta de datos
-docker compose up -d --build
+docker compose up -d
 ```
 
 Abre `http://IP-DEL-SERVIDOR:8420` y crea la contraseña. Hazlo nada más arrancar: hasta que exista, cualquiera de tu red podría crearla.
@@ -21,10 +21,33 @@ Las fotos y los vídeos ocupan mucho, así que en `CARPETA_DATOS` conviene poner
 
 ## Actualizar
 
+El pie de página muestra la versión instalada y avisa cuando hay otra más nueva. En **Acerca de** están las notas de la versión y el comando, que se ejecuta en el servidor, en la carpeta del diario:
+
+```sh
+docker compose pull && docker compose up -d
+```
+
+El diario solo avisa: nunca se actualiza solo. Las notas, fotos y vídeos siguen en `CARPETA_DATOS`. Antes de un cambio de versión grande (de 1.x a 2.x), haz una copia de seguridad. Si las notas de la versión dicen que ha cambiado `compose.yaml`, haz antes `git pull`.
+
+Para quedarte en una versión, pon `VERSION_DIARIO=0.1.0` en `.env`. Para volver a una anterior, pon su número y ejecuta el mismo comando.
+
+El servidor pregunta a GitHub cada 6 horas. Se cambia en `.env` con `HORAS_ENTRE_CONSULTAS` (de 1 a 168) o se apaga con `BUSCAR_ACTUALIZACIONES=no`.
+
+### Si lo instalaste compilando en el servidor
+
+Conserva tu `.env`: mientras `CARPETA_DATOS` no cambie, los datos son los mismos. Haz una copia de seguridad y después:
+
 ```sh
 git pull
-docker compose up -d --build
+docker compose pull && docker compose up -d
 ```
+
+### Si el repositorio o la imagen son privados
+
+Son dos permisos distintos:
+
+- **Descargar la imagen.** Crea en GitHub un token *classic* solo con `read:packages` y entra una vez en el servidor con `docker login ghcr.io -u TU_USUARIO`, pegando el token como contraseña.
+- **Avisar de versiones nuevas.** Crea un token *fine-grained* limitado a este repositorio, con **Contents: Read-only**, y ponlo en `.env` como `GITHUB_TOKEN`. Solo lo usa el servidor para preguntar a GitHub; no llega al navegador ni a los registros.
 
 ## Copia de seguridad
 
@@ -58,6 +81,38 @@ Necesitas Node 22 o posterior y FFmpeg.
 ```sh
 npm install
 npm run dev
+npm run lint
 npm run check
 npm test
 ```
+
+Para probar la imagen compilada en local, sin descargarla de GHCR:
+
+```sh
+docker compose -f compose.yaml -f compose.local.yaml up -d --build
+```
+
+Aparece como «Compilación de desarrollo» y no busca actualizaciones.
+
+`GET /health` es público y devuelve el estado y la versión. `GET /api/version` pide sesión y devuelve también la última versión, el enlace y el resultado de la última consulta.
+
+## Publicar una versión
+
+Cada push a `main` publica una versión, sin pasos manuales:
+
+1. **CI** pasa lint, tipos y tests, construye la imagen y prueba `/health`.
+2. Si todo va bien, **Release** calcula el número, vuelve a construir y probar la imagen, crea un borrador de la release, sube la imagen a GHCR (`X.Y.Z`, `X.Y` y `latest`) y solo entonces hace públicos la release y su tag.
+
+El número sale de los mensajes de los commits desde el último tag ([Conventional Commits](https://www.conventionalcommits.org/es)):
+
+| Commit | Sube | Ejemplo |
+| --- | --- | --- |
+| `feat!: …`, `fix(api)!: …` o un pie `BREAKING CHANGE: …` | MAJOR | 0.1.0 → 1.0.0 |
+| `feat: …` o `feat(fotos): …` | MINOR | 0.1.0 → 0.2.0 |
+| Cualquier otro | PATCH | 0.1.0 → 0.1.1 |
+
+La primera es `v0.1.0`. Si fusionas con *squash*, solo cuenta el mensaje final: revisa que el título empiece por `feat:` cuando toque.
+
+**Probar sin publicar:** en **Actions → Release → Run workflow**. Pasa el CI, calcula el número, construye la imagen y la prueba. No crea tags ni releases y no sube nada a GHCR.
+
+**Si falla a medias,** usa **Re-run failed jobs** en esa misma ejecución: continúa donde estaba y no sobrescribe una versión existente. Mientras no se resuelva, la siguiente release se detiene porque ese número está reservado.

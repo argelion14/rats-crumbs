@@ -1,0 +1,141 @@
+# Publica una versión cuando el CI de un push a main termina bien.
+# A mano (Run workflow) prueba todo lo anterior a la publicación, sin publicar.
+name: Release
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Una publicación detrás de otra, sin cancelar ninguna. Las pruebas manuales no hacen cola.
+concurrency:
+  group: release-${{ github.event_name == 'workflow_run' && 'main' || github.run_id }}
+  cancel-in-progress: false
+  queue: max
+
+env:
+  # En workflow_run, github.sha es la punta de main, no el commit que ha pasado el CI.
+  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+jobs:
+  ci:
+    name: CI
+    if: github.event_name == 'workflow_dispatch'
+    uses: ./.github/workflows/ci.yml
+
+  plan:
+    name: Calcular versión
+    needs: ci
+    # El filtro por "push" descarta los PR, incluidos los de forks con una rama llamada main.
+    if: >-
+      !cancelled() && (
+        (github.event_name == 'workflow_dispatch' && needs.ci.result == 'success') ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_branch == 'main')
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      released: ${{ steps.version.outputs.released }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - id: version
+        run: node .github/scripts/version.ts
+
+  build:
+    name: Construir y probar la imagen
+    needs: plan
+    if: >-
+      !cancelled() && needs.plan.result == 'success' &&
+      (needs.plan.outputs.released == '' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VERSION: ${{ needs.plan.outputs.version }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Fecha de compilación
+        id: date
+        run: echo "utc=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          load: true
+          push: false
+          tags: rats-crumbs:release
+          build-args: |
+            VERSION=${{ env.VERSION }}
+            COMMIT=${{ env.SHA }}
+            BUILD_DATE=${{ steps.date.outputs.utc }}
+            APP_REPOSITORY=${{ github.repository }}
+          cache-from: type=gha
+      - run: bash .github/scripts/smoke.sh rats-crumbs:release "$VERSION"
+      - name: Confirmar la simulación
+        if: github.event_name == 'workflow_dispatch'
+        run: echo "Prueba terminada para v$VERSION. No se ha publicado nada." >> "$GITHUB_STEP_SUMMARY"
+      - name: Guardar la imagen probada
+        if: github.event_name == 'workflow_run'
+        run: docker save rats-crumbs:release | gzip -1 > "$RUNNER_TEMP/image.tar.gz"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: github.event_name == 'workflow_run'
+        with:
+          name: image
+          path: ${{ runner.temp }}/image.tar.gz
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error
+          overwrite: true
+
+  publish:
+    name: Publicar
+    needs: [plan, build]
+    if: ${{ !cancelled() && github.event_name == 'workflow_run' && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.SHA }}
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: image
+          path: ${{ runner.temp }}
+      - run: docker load -i "$RUNNER_TEMP/image.tar.gz"
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Borrador, imagen y release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+          VERSION: ${{ needs.plan.outputs.version }}
+          LOCAL_IMAGE: rats-crumbs:release
+        run: |
+          export IMAGE="ghcr.io/${GH_REPO,,}"
+          bash .github/scripts/publish.sh
