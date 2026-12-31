@@ -22,6 +22,7 @@
 			<a href="/" aria-current={current('/')}>Diario</a>
 			<a href="/galeria" aria-current={current('/galeria')}>Fotos y vídeos</a>
 			<a href="/mapa" aria-current={current('/mapa')}>Mapa</a>
+			<a href="/resumenes" aria-current={current('/resumenes')}>Resúmenes</a>
 		</nav>
 		<form class="search" action="/buscar" role="search">
 			<input
@@ -80,7 +81,8 @@
 	}
 	nav {
 		display: flex;
-		gap: 1.25rem;
+		flex-wrap: wrap;
+		gap: 0 1.25rem;
 	}
 	nav a {
 		padding: 0.6rem 0;
@@ -140,6 +142,7 @@
 		}
 		nav {
 			order: 2;
+			gap: 0 1rem;
 			width: 100%;
 		}
 		.search {

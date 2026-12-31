@@ -21,11 +21,12 @@ function complete(rows: Row[]): Entry[] {
 	}));
 }
 
-export const entriesOfMonth = (month: string) =>
+/** Notas de un mes, «2026-12», o de un año, «2026», de la más nueva a la más antigua. */
+export const entriesOfPeriod = (period: string) =>
 	complete(
 		db()
 			.prepare(`SELECT ${ENTRY} FROM entries WHERE day LIKE ? || '-%' ORDER BY day DESC, id DESC`)
-			.all(month) as Row[]
+			.all(period) as Row[]
 	);
 
 export type Filter = { query?: string; tag?: number | null; mood?: number | null };

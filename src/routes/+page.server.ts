@@ -1,5 +1,5 @@
 import { isDay, isMonth, today } from '#lib/dates.ts';
-import { entriesOfMonth, neighbours, readForm, saveEntry } from '#lib/server/entries.ts';
+import { entriesOfPeriod, neighbours, readForm, saveEntry } from '#lib/server/entries.ts';
 import { allTags } from '#lib/server/tags.ts';
 import { fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
@@ -7,7 +7,7 @@ import type { Actions, PageServerLoad } from './$types';
 export const load: PageServerLoad = ({ url }) => {
 	const asked = url.searchParams.get('mes') ?? '';
 	const month = isMonth(asked) ? asked : today().slice(0, 7);
-	return { tags: allTags(), month, today: today(), entries: entriesOfMonth(month), ...neighbours(month) };
+	return { tags: allTags(), month, today: today(), entries: entriesOfPeriod(month), ...neighbours(month) };
 };
 
 export const actions: Actions = {

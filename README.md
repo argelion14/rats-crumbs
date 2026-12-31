@@ -48,6 +48,12 @@ Para evitarlo:
 
 Estos datos vienen de [mediciones publicadas en 2026](https://dev.to/nishiokya/photo-gps-in-the-browser-ios-safari-and-android-chrome-fail-in-opposite-ways-3fkp), del [registro de errores de Safari](https://bugs.webkit.org/show_bug.cgi?id=207088) y, para Firefox, de [un solo testimonio](https://news.ycombinator.com/item?id=47750669). Pueden cambiar con cada versión.
 
+## Resúmenes
+
+En **Resúmenes** se elige un mes o un año y se pulsa **Crear resumen**. Reúne los días con notas, el número de notas, fotos y vídeos, las etiquetas más usadas, la evolución del estado de ánimo, los lugares y una selección de notas y fotos. Se calcula en tu servidor, sin IA ni servicios externos; solo el dibujo del mapa viene de OpenStreetMap.
+
+En **Editar texto y momentos** se añade un texto propio y se eligen las notas y fotos que destacar. **Volver a generar** actualiza los datos y respeta esos cambios. Las fotos hechas a menos de 5 km cuentan como el mismo lugar.
+
 ## Temas
 
 Al pie de cada página se elige el tema: **Automático** (claro u oscuro, según el sistema), **Claro**, **Oscuro**, **Invernal** o **Primaveral**. Cada navegador recuerda el suyo.

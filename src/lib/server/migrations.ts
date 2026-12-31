@@ -47,6 +47,20 @@ export const MIGRATIONS: ((db: Database.Database) => unknown)[] = [
 			ALTER TABLE media ADD COLUMN info_read INTEGER NOT NULL DEFAULT 0;
 			-- 1: la ubicación se puso, corrigió o quitó a mano, y manda sobre la de la cámara.
 			ALTER TABLE media ADD COLUMN place_edited INTEGER NOT NULL DEFAULT 0;
+		`),
+	// 3. Resúmenes de un mes o de un año.
+	(db) =>
+		db.exec(`
+			CREATE TABLE summaries (
+				-- «2026» o «2026-12».
+				period TEXT PRIMARY KEY,
+				note TEXT NOT NULL DEFAULT '',
+				-- Lo calculado, en JSON. Se sustituye al volver a generar.
+				stats TEXT NOT NULL,
+				-- Momentos elegidos a mano, en JSON. NULL: los propuestos.
+				picks TEXT,
+				generated_at INTEGER NOT NULL
+			) WITHOUT ROWID;
 		`)
 ];
 
