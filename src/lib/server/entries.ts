@@ -1,34 +1,52 @@
-import type { Entry, Media } from '#lib/types.ts';
+import { parseMood } from '#lib/moods.ts';
+import type { Entry, Media, Tag } from '#lib/types.ts';
 import { db } from './db.ts';
 import { removeMedia } from './media.ts';
 
 const MEDIA = `id, entry_id AS entryId, kind, name, status, width, height, duration`;
 
-function withMedia(rows: Omit<Entry, 'media'>[]): Entry[] {
+const ENTRY = `id, day, body, mood`;
+type Row = Omit<Entry, 'media' | 'tags'>;
+
+function complete(rows: Row[]): Entry[] {
 	const media = db().prepare(`SELECT ${MEDIA} FROM media WHERE entry_id = ? ORDER BY position`);
-	return rows.map((row) => ({ ...row, media: media.all(row.id) as Media[] }));
+	const tags = db().prepare(
+		`SELECT t.id, t.name, t.color FROM entry_tags et JOIN tags t ON t.id = et.tag_id
+		 WHERE et.entry_id = ? ORDER BY t.key`
+	);
+	return rows.map((row) => ({
+		...row,
+		tags: tags.all(row.id) as Tag[],
+		media: media.all(row.id) as Media[]
+	}));
 }
 
 export const entriesOfMonth = (month: string) =>
-	withMedia(
+	complete(
 		db()
-			.prepare(`SELECT id, day, body FROM entries WHERE day LIKE ? || '-%' ORDER BY day DESC, id DESC`)
-			.all(month) as Omit<Entry, 'media'>[]
+			.prepare(`SELECT ${ENTRY} FROM entries WHERE day LIKE ? || '-%' ORDER BY day DESC, id DESC`)
+			.all(month) as Row[]
 	);
 
-export const searchEntries = (query: string) =>
-	withMedia(
+export type Filter = { query?: string; tag?: number | null; mood?: number | null };
+
+/** Notas que cumplen todo lo indicado. Las 100 más recientes. */
+export const searchEntries = ({ query = '', tag = null, mood = null }: Filter) =>
+	complete(
 		db()
 			.prepare(
-				`SELECT id, day, body FROM entries WHERE instr(plain(body), plain(?)) > 0
+				`SELECT ${ENTRY} FROM entries
+				 WHERE (@query = '' OR instr(plain(body), plain(@query)) > 0)
+				   AND (@tag IS NULL OR id IN (SELECT entry_id FROM entry_tags WHERE tag_id = @tag))
+				   AND (@mood IS NULL OR mood = @mood)
 				 ORDER BY day DESC, id DESC LIMIT 100`
 			)
-			.all(query) as Omit<Entry, 'media'>[]
+			.all({ query, tag, mood }) as Row[]
 	);
 
 export function getEntry(id: number) {
-	const row = db().prepare('SELECT id, day, body FROM entries WHERE id = ?').get(id);
-	return row ? withMedia([row as Omit<Entry, 'media'>])[0] : undefined;
+	const row = db().prepare(`SELECT ${ENTRY} FROM entries WHERE id = ?`).get(id);
+	return row ? complete([row as Row])[0] : undefined;
 }
 
 /** Los meses con notas más cercanos, saltando los vacíos. */
@@ -50,22 +68,36 @@ export const allMedia = () =>
 		)
 		.all() as (Media & { day: string })[];
 
-/** Crea o cambia una nota y deja en ella exactamente los archivos indicados. */
-export async function saveEntry(entry: { id?: number; day: string; body: string; media: string[] }) {
+type Draft = {
+	id?: number;
+	day: string;
+	body: string;
+	mood?: number | null;
+	tags?: number[];
+	media: string[];
+};
+
+/** Crea o cambia una nota y deja en ella exactamente las etiquetas y los archivos indicados. */
+export async function saveEntry(entry: Draft) {
 	const now = Date.now();
+	const { mood = null, tags = [] } = entry;
 	const { id, dropped } = db().transaction(() => {
 		let id = entry.id;
 		if (id === undefined) {
 			id = Number(
 				db()
-					.prepare('INSERT INTO entries (day, body, created_at, updated_at) VALUES (?, ?, ?, ?)')
-					.run(entry.day, entry.body, now, now).lastInsertRowid
+					.prepare('INSERT INTO entries (day, body, mood, created_at, updated_at) VALUES (?, ?, ?, ?, ?)')
+					.run(entry.day, entry.body, mood, now, now).lastInsertRowid
 			);
 		} else {
 			db()
-				.prepare('UPDATE entries SET day = ?, body = ?, updated_at = ? WHERE id = ?')
-				.run(entry.day, entry.body, now, id);
+				.prepare('UPDATE entries SET day = ?, body = ?, mood = ?, updated_at = ? WHERE id = ?')
+				.run(entry.day, entry.body, mood, now, id);
 		}
+		db().prepare('DELETE FROM entry_tags WHERE entry_id = ?').run(id);
+		// Si la etiqueta se borró mientras se escribía la nota, no se inserta nada.
+		const tag = db().prepare('INSERT OR IGNORE INTO entry_tags SELECT ?, id FROM tags WHERE id = ?');
+		for (const tagId of tags) tag.run(id, tagId);
 		const attach = db().prepare(
 			'UPDATE media SET entry_id = ?, position = ? WHERE id = ? AND (entry_id IS NULL OR entry_id = ?)'
 		);
@@ -87,6 +119,8 @@ export function readForm(form: FormData) {
 	return {
 		day: String(form.get('day') ?? ''),
 		body: String(form.get('body') ?? '').replace(/\r\n/g, '\n').trim(),
+		mood: parseMood(form.get('mood')),
+		tags: form.getAll('tag').map(Number),
 		media: form.getAll('media').map(String)
 	};
 }

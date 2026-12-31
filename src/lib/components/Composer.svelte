@@ -2,11 +2,18 @@
 	import { enhance } from '$app/forms';
 	import { beforeNavigate } from '$app/navigation';
 	import { isDay, today } from '#lib/dates.ts';
-	import type { Entry } from '#lib/types.ts';
+	import type { Entry, Tag } from '#lib/types.ts';
 	import { onMount, untrack } from 'svelte';
 	import { Upload } from 'tus-js-client';
+	import MoodPicker from './MoodPicker.svelte';
+	import TagPicker from './TagPicker.svelte';
 
-	let { entry, action, message }: { entry?: Entry; action?: string; message?: string } = $props();
+	let {
+		entry,
+		tags,
+		action,
+		message
+	}: { entry?: Entry; tags: Tag[]; action?: string; message?: string } = $props();
 
 	type Item = {
 		key: number;
@@ -23,6 +30,8 @@
 	// La nota de partida solo se lee al abrir el formulario: después manda lo que se escribe.
 	const start = untrack(() => entry);
 	let body = $state(start?.body ?? '');
+	let mood = $state(start?.mood ?? null);
+	let selected = $state(start?.tags.map((tag) => tag.id) ?? []);
 	let day = $state(start?.day ?? today());
 	let items = $state<Item[]>(
 		(start?.media ?? []).map((media) => ({
@@ -134,6 +143,8 @@
 				dirty = false;
 				if (!entry) {
 					body = '';
+					mood = null;
+					selected = [];
 					items = [];
 					day = today();
 				}
@@ -174,6 +185,11 @@
 			{/each}
 		</ul>
 	{/if}
+
+	<div class="about">
+		<MoodPicker bind:mood onchange={() => (dirty = true)} />
+		<TagPicker {tags} bind:selected onchange={() => (dirty = true)} />
+	</div>
 
 	{#if message}<p class="error" role="alert">{message}</p>{/if}
 
@@ -273,6 +289,13 @@
 		border: 0;
 		background: none;
 		text-decoration: underline;
+	}
+	.about {
+		display: grid;
+		gap: 0.75rem;
+		margin-top: 0.75rem;
+		padding-top: 0.75rem;
+		border-top: 1.5px solid var(--line);
 	}
 	.actions {
 		display: flex;

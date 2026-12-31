@@ -1,5 +1,6 @@
 import { isDay } from '#lib/dates.ts';
 import { deleteEntry, getEntry, readForm, saveEntry } from '#lib/server/entries.ts';
+import { allTags } from '#lib/server/tags.ts';
 import { error, fail, redirect } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -9,7 +10,7 @@ function find(id: string) {
 	return entry;
 }
 
-export const load: PageServerLoad = ({ params }) => ({ entry: find(params.id) });
+export const load: PageServerLoad = ({ params }) => ({ entry: find(params.id), tags: allTags() });
 
 export const actions: Actions = {
 	save: async ({ request, params }) => {

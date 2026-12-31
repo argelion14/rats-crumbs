@@ -22,7 +22,8 @@ test('los commits deciden qué número sube', () => {
 	expect(nextVersion('v0.4.2', ['feat!: b']).version).toBe('1.0.0');
 });
 
-test('calcula la versión desde el historial de git', () => {
+// Lanza git muchas veces: en un equipo ocupado puede pasar de los 5 segundos por defecto.
+test('calcula la versión desde el historial de git', { timeout: 30_000 }, () => {
 	const git = (...args: string[]) =>
 		execFileSync(
 			'git',

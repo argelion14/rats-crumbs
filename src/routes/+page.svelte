@@ -9,8 +9,11 @@
 </script>
 
 <main class="page">
-	<div class="write"><Composer message={form?.message} /></div>
-	<aside><Trail {...data} /></aside>
+	<div class="write"><Composer tags={data.tags} message={form?.message} /></div>
+	<aside>
+		<Trail {...data} />
+		<a class="filter" href="/buscar">Filtrar por etiqueta o estado de ánimo</a>
+	</aside>
 	<div class="diary">
 		{#if data.entries.length}
 			<EntryList entries={data.entries} />
@@ -36,6 +39,13 @@
 		max-width: 50ch;
 		margin-top: 2rem;
 		color: var(--fur);
+	}
+	.filter {
+		display: inline-flex;
+		align-items: center;
+		min-height: 2.75rem;
+		color: var(--fur);
+		font-size: 0.9375rem;
 	}
 	.write,
 	.diary {

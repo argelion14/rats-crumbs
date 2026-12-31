@@ -9,4 +9,14 @@ export type Media = {
 	duration: number | null;
 };
 
-export type Entry = { id: number; day: string; body: string; media: Media[] };
+export type Tag = { id: number; name: string; color: string };
+
+export type Entry = {
+	id: number;
+	day: string;
+	body: string;
+	/** Del 1 (muy mal) al 5 (muy bien). */
+	mood: number | null;
+	tags: Tag[];
+	media: Media[];
+};

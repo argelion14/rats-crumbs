@@ -14,7 +14,7 @@ npx vitest run tests/temas.test.ts          # un solo archivo
 ## Dónde está cada cosa
 
 - `src/hooks.server.ts`: control de sesión, rechazo de peticiones de otras webs, cabeceras y tema. Toda ruta pide sesión salvo las de `isPublic`; `/api` y `/media` responden 401 en vez de redirigir.
-- `src/lib/server/`: lo que toca disco, base de datos o red. `db.ts` crea las tablas con `CREATE TABLE IF NOT EXISTS`; no hay migraciones.
+- `src/lib/server/`: lo que toca disco, base de datos o red. `db.ts` crea las tablas de la primera versión y `migrations.ts` aplica los cambios posteriores.
 - `src/lib/`: código compartido con el navegador. `src/lib/themes.ts` y `src/app.css` definen los temas.
 - `.github/scripts/`: cálculo de versión, prueba de la imagen y publicación.
 
@@ -29,7 +29,7 @@ npx vitest run tests/temas.test.ts          # un solo archivo
 ## Cuidado con
 
 - **Datos reales.** `datos/` y el contenedor `rats-crumbs` (puerto 8420) pueden ser el diario del usuario. Para probar, usa otra `DATA_DIR`, otro puerto y otro nombre de contenedor.
-- **Cambiar tablas.** Hay instalaciones con datos: `CREATE TABLE IF NOT EXISTS` no modifica una tabla que ya existe. Una columna nueva necesita su propio `ALTER TABLE` y probarse con una base antigua.
+- **Cambiar tablas.** Hay instalaciones con datos. Añade un paso al final de `MIGRATIONS`, sin tocar los anteriores ni las tablas de `db.ts`, y pruébalo con una base de la versión publicada. Que solo añada: así se puede volver a la versión anterior.
 - **Se entra por HTTP** desde la red de casa. No hay `navigator.clipboard` ni otras API que exigen HTTPS, y las cookies no pueden ser siempre `secure`.
 - **`GITHUB_TOKEN`** no debe llegar al navegador ni a los registros. No registres el error original de `fetch`: puede incluir la cabecera.
 - **Fin de línea.** Los `.sh` van con LF (`.gitattributes`); con CRLF el contenedor no arranca.

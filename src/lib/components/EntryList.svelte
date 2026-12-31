@@ -2,7 +2,10 @@
 	import { refreshAll } from '$app/navigation';
 	import { dayTitle, fullDate } from '#lib/dates.ts';
 	import type { Entry } from '#lib/types.ts';
+	import { moodName } from '#lib/moods.ts';
 	import MediaGrid from './MediaGrid.svelte';
+	import MoodIcon from './MoodIcon.svelte';
+	import TagChip from './TagChip.svelte';
 
 	let { entries, showYear = false }: { entries: Entry[]; showYear?: boolean } = $props();
 
@@ -24,7 +27,15 @@
 			<article>
 				{#if entry.body}<p class="body">{entry.body}</p>{/if}
 				{#if entry.media.length}<MediaGrid media={entry.media} />{/if}
-				<a class="edit" href="/nota/{entry.id}">Editar</a>
+				<div class="foot">
+					{#if entry.mood}
+						<a href="/buscar?animo={entry.mood}"><MoodIcon mood={entry.mood} size={22} />{moodName(entry.mood)}</a>
+					{/if}
+					{#each entry.tags as tag (tag.id)}
+						<a href="/buscar?etiqueta={tag.id}"><TagChip {tag} /></a>
+					{/each}
+					<a class="edit" href="/nota/{entry.id}">Editar</a>
+				</div>
 			</article>
 		{/each}
 	</section>
@@ -54,11 +65,22 @@
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
 	}
-	.edit {
+	.foot {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.125rem;
+	}
+	.foot a {
 		display: inline-flex;
 		align-items: center;
+		gap: 0.375rem;
 		min-height: 2.75rem;
 		color: var(--fur);
 		font-size: 0.9375rem;
+		text-decoration: none;
+	}
+	.foot a:hover,
+	.foot .edit {
+		text-decoration: underline;
 	}
 </style>

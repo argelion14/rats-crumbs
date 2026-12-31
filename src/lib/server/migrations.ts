@@ -1,0 +1,53 @@
+import type Database from 'better-sqlite3';
+import { rmSync } from 'node:fs';
+
+const START_TAGS = [
+	['Viajes', '#3f8fc4'],
+	['Comida', '#d9822b'],
+	['Amigos', '#8a63c9'],
+	['Familia', '#c9476b'],
+	['Trabajo', '#6b7785'],
+	['Ocio', '#3e9b6e']
+];
+
+/**
+ * Cambios sobre las tablas de la primera versión, en orden. PRAGMA user_version guarda cuántos se han
+ * aplicado. Solo se añaden al final: los publicados ya están en diarios reales y no se tocan.
+ */
+export const MIGRATIONS: ((db: Database.Database) => void)[] = [
+	// 1. Etiquetas y estado de ánimo.
+	(db) => {
+		db.exec(`
+			CREATE TABLE tags (
+				id INTEGER PRIMARY KEY AUTOINCREMENT,
+				name TEXT NOT NULL,
+				-- El nombre sin tildes ni mayúsculas, para no repetir etiquetas.
+				key TEXT NOT NULL UNIQUE,
+				color TEXT NOT NULL
+			);
+			CREATE TABLE entry_tags (
+				entry_id INTEGER NOT NULL REFERENCES entries (id) ON DELETE CASCADE,
+				tag_id INTEGER NOT NULL REFERENCES tags (id) ON DELETE CASCADE,
+				PRIMARY KEY (entry_id, tag_id)
+			) WITHOUT ROWID;
+			CREATE INDEX entry_tags_tag ON entry_tags (tag_id);
+			ALTER TABLE entries ADD COLUMN mood INTEGER CHECK (mood BETWEEN 1 AND 5);
+		`);
+		const add = db.prepare('INSERT INTO tags (name, key, color) VALUES (?, plain(?), ?)');
+		for (const [name, color] of START_TAGS) add.run(name, name, color);
+	}
+];
+
+/** Aplica lo que falte, todo o nada. Si ya hay notas, antes deja una copia de la base de datos. */
+export function migrate(db: Database.Database, backup: string) {
+	const done = db.pragma('user_version', { simple: true }) as number;
+	if (done >= MIGRATIONS.length) return;
+	if (db.prepare('SELECT 1 FROM entries').get()) {
+		rmSync(backup, { force: true });
+		db.prepare('VACUUM INTO ?').run(backup);
+	}
+	db.transaction(() => {
+		for (const step of MIGRATIONS.slice(done)) step(db);
+		db.pragma(`user_version = ${MIGRATIONS.length}`);
+	})();
+}

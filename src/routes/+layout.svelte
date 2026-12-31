@@ -31,7 +31,15 @@
 				placeholder="Buscar en las notas"
 				value={page.url.pathname === '/buscar' ? page.url.searchParams.get('q') : ''}
 			/>
+			{#if page.url.pathname === '/buscar'}
+				{#each ['etiqueta', 'animo'] as name (name)}
+					{#if page.url.searchParams.get(name)}
+						<input type="hidden" {name} value={page.url.searchParams.get(name)} />
+					{/if}
+				{/each}
+			{/if}
 		</form>
+		<a class="settings" href="/ajustes" aria-current={current('/ajustes')}>Ajustes</a>
 		<form class="out" method="POST" action="/salir"><button>Salir</button></form>
 	</header>
 {/if}
@@ -78,6 +86,12 @@
 		color: var(--fur);
 		text-decoration: none;
 	}
+	.settings {
+		padding: 0.6rem 0;
+		color: var(--fur);
+		text-decoration: none;
+	}
+	.settings[aria-current],
 	nav a[aria-current] {
 		color: var(--ink);
 		font-weight: 600;
@@ -115,9 +129,12 @@
 		color: var(--tail);
 		font-weight: 600;
 	}
-	@media (max-width: 48rem) {
+	@media (max-width: 60rem) {
+		.settings,
 		.out {
 			order: 1;
+		}
+		.settings {
 			margin-left: auto;
 		}
 		nav {

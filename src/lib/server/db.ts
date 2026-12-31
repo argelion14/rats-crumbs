@@ -1,6 +1,7 @@
 import Database from 'better-sqlite3';
 import { mkdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { migrate } from './migrations.ts';
 
 export const dataDir = resolve(process.env.DATA_DIR ?? 'datos');
 export const dirs = {
@@ -52,6 +53,7 @@ export function db() {
 		);
 		CREATE INDEX IF NOT EXISTS media_entry ON media (entry_id);
 	`);
+	migrate(database, join(dataDir, 'diario-antes-de-actualizar.db'));
 	instance = database;
 	return database;
 }

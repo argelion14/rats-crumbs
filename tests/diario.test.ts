@@ -70,8 +70,8 @@ test('frena los intentos de entrada y los permite pasado un rato', () => {
 describe('notas', () => {
 	test('busca sin distinguir tildes ni mayúsculas, y trata % como texto', async () => {
 		await entries.saveEntry({ day: '2026-10-05', body: 'Un CAFÉ en la terraza', media: [] });
-		expect(entries.searchEntries('cafe')).toHaveLength(1);
-		expect(entries.searchEntries('%')).toHaveLength(0);
+		expect(entries.searchEntries({ query: 'cafe' })).toHaveLength(1);
+		expect(entries.searchEntries({ query: '%' })).toHaveLength(0);
 	});
 
 	test('salta los meses vacíos', async () => {

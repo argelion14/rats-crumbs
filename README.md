@@ -19,6 +19,12 @@ Las fotos y los vídeos ocupan mucho, así que en `CARPETA_DATOS` conviene poner
 
 **No abras el puerto 8420 en el router.** La conexión de casa va sin cifrar y el acceso desde fuera necesita HTTPS o una red privada.
 
+## Etiquetas y estado de ánimo
+
+Cada nota admite varias etiquetas y un estado de ánimo de cinco niveles, los dos opcionales. Se ponen al escribirla o al editarla, y desde la propia nota se puede crear una etiqueta nueva. En **Ajustes** se cambian de nombre y de color o se borran; al borrar una etiqueta, sus notas se quedan.
+
+Para filtrar, pulsa una etiqueta o un estado de ánimo en cualquier nota, o entra en **Filtrar por etiqueta o estado de ánimo**, debajo del calendario. Los filtros se combinan con el buscador.
+
 ## Temas
 
 Al pie de cada página se elige el tema: **Automático** (claro u oscuro, según el sistema), **Claro**, **Oscuro**, **Invernal** o **Primaveral**. Cada navegador recuerda el suyo.
@@ -31,7 +37,7 @@ El pie de página muestra la versión instalada y avisa cuando hay otra más nue
 docker compose pull && docker compose up -d
 ```
 
-El diario solo avisa: nunca se actualiza solo. Las notas, fotos y vídeos siguen en `CARPETA_DATOS`. Antes de un cambio de versión grande (de 1.x a 2.x), haz una copia de seguridad. Si las notas de la versión dicen que ha cambiado `compose.yaml`, haz antes `git pull`.
+El diario solo avisa: nunca se actualiza solo. Las notas, fotos y vídeos siguen en `CARPETA_DATOS`. Si una versión cambia la base de datos, antes guarda ahí una copia de las notas, `diario-antes-de-actualizar.db`, que se sustituye en cada cambio. Antes de un cambio de versión grande (de 1.x a 2.x), haz una copia de seguridad. Si las notas de la versión dicen que ha cambiado `compose.yaml`, haz antes `git pull`.
 
 Para quedarte en una versión, pon `VERSION_DIARIO=0.1.0` en `.env`. Para volver a una anterior, pon su número y ejecuta el mismo comando.
 

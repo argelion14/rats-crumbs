@@ -4,6 +4,7 @@ import { isTheme, THEMES, themeOr } from '../src/lib/themes.ts';
 
 const css = readFileSync(new URL('../src/app.css', import.meta.url), 'utf8');
 type Palette = Record<string, string>;
+const ON_CRUMB = css.match(/--on-crumb: (#\w{6})/)![1];
 
 const block = (selector: string) => css.split(`${selector} {`)[1]?.split('}')[0] ?? '';
 /** Colores de un bloque. De light-dark() se queda con el lado que toque. */
@@ -51,7 +52,7 @@ test.each([['auto', true], ...Object.keys(THEMES).map((theme) => [theme, false] 
 			['tail', 'sheet']
 		])
 			expect(contrast(p[text], p[back]), `${text} sobre ${back}`).toBeGreaterThanOrEqual(4.5);
-		// Número del día sobre la miga, en Trail.svelte.
-		expect(contrast('#2b2536', p.crumb), 'número sobre crumb').toBeGreaterThanOrEqual(4.5);
+		// Número del día y estado de ánimo elegido, sobre la miga.
+		expect(contrast(ON_CRUMB, p.crumb), 'número sobre crumb').toBeGreaterThanOrEqual(4.5);
 	}
 );

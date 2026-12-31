@@ -117,7 +117,7 @@
 		place-items: center;
 		width: 2.75rem;
 		height: 2.75rem;
-		color: #2b2536;
+		color: var(--on-crumb);
 		font-weight: 650;
 		text-decoration: none;
 	}

@@ -9,6 +9,8 @@
 	--fur: light-dark(#625b70, #aaa3b8);
 	--line: light-dark(#cbc8d5, #453f53);
 	--crumb: #dda04e;
+	/* Texto sobre --crumb, que es clara en todos los temas. */
+	--on-crumb: #2b2536;
 	--tail: light-dark(#a83a5a, #f098ae);
 	--ui: 'Bricolage Grotesque Variable', system-ui, sans-serif;
 	--text: 'Literata Variable', Georgia, serif;
@@ -136,6 +138,30 @@ button {
 .error {
 	color: var(--tail);
 	font-weight: 600;
+}
+
+/* Ventana que pide confirmación. */
+.ask {
+	width: min(100% - 2rem, 26rem);
+	padding: 1.5rem;
+	border: 0;
+	border-radius: 0.75rem;
+	background: var(--sheet);
+	color: var(--ink);
+}
+
+.ask::backdrop {
+	background: #17141dbf;
+}
+
+.ask p {
+	margin: 0.5rem 0 1.25rem;
+}
+
+.ask form {
+	display: flex;
+	justify-content: flex-end;
+	gap: 0.5rem;
 }
 
 .hidden {
