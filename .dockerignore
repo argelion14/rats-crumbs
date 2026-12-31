@@ -4,3 +4,6 @@ build
 .svelte-kit
 datos
 .env
+.github
+.vscode
+tests

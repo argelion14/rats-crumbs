@@ -1,0 +1,12 @@
+# Compila la imagen en local en vez de descargarla:
+# docker compose -f compose.yaml -f compose.local.yaml up -d --build
+services:
+  diario:
+    image: rats-crumbs:local
+    pull_policy: build
+    build:
+      context: .
+      args:
+        VERSION: ${VERSION:-dev}
+        COMMIT: ${COMMIT:-}
+        BUILD_DATE: ${BUILD_DATE:-}

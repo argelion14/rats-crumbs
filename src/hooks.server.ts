@@ -1,10 +1,14 @@
 import { hasPassword, isLoggedIn } from '#lib/server/auth.ts';
 import { startMediaWork } from '#lib/server/media.ts';
 import { isForeignRequest } from '#lib/server/origin.ts';
+import { startUpdateChecks } from '#lib/server/updates.ts';
 import { redirect } from '@sveltejs/kit';
 import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
 
-export const init: ServerInit = () => startMediaWork();
+export const init: ServerInit = () => {
+	startUpdateChecks();
+	return startMediaWork();
+};
 
 export const handle: Handle = async ({ event, resolve }) => {
 	const { request, url, locals, cookies } = event;
@@ -12,7 +16,7 @@ export const handle: Handle = async ({ event, resolve }) => {
 		return new Response('Petición rechazada: viene de otra web.', { status: 403 });
 
 	locals.loggedIn = isLoggedIn(cookies);
-	const isPublic = ['/entrar', '/empezar'].includes(event.route.id ?? '');
+	const isPublic = ['/entrar', '/empezar', '/health'].includes(event.route.id ?? '');
 	if (!locals.loggedIn && !isPublic) {
 		if (/^\/(api|media)\//.test(url.pathname)) return new Response('Hay que entrar.', { status: 401 });
 		redirect(303, hasPassword() ? '/entrar' : '/empezar');

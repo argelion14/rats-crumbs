@@ -1,6 +1,6 @@
 services:
   diario:
-    build: .
+    image: ghcr.io/argelion14/rats-crumbs:${VERSION_DIARIO:-latest}
     container_name: rats-crumbs
     init: true
     restart: unless-stopped
@@ -10,3 +10,6 @@ services:
       - "${CARPETA_DATOS:-./datos}:/datos"
     environment:
       TZ: ${ZONA_HORARIA:-Europe/Madrid}
+      UPDATE_CHECK_ENABLED: ${BUSCAR_ACTUALIZACIONES:-si}
+      UPDATE_CHECK_INTERVAL_HOURS: ${HORAS_ENTRE_CONSULTAS:-6}
+      GITHUB_TOKEN: ${GITHUB_TOKEN:-}
