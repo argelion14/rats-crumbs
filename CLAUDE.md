@@ -16,6 +16,7 @@ npx vitest run tests/temas.test.ts          # un solo archivo
 - `src/hooks.server.ts`: control de sesión, rechazo de peticiones de otras webs, cabeceras y tema. Toda ruta pide sesión salvo las de `isPublic`; `/api` y `/media` responden 401 en vez de redirigir.
 - `src/lib/server/`: lo que toca disco, base de datos o red. `db.ts` crea las tablas de la primera versión y `migrations.ts` aplica los cambios posteriores.
 - `src/lib/`: código compartido con el navegador. `src/lib/themes.ts` y `src/app.css` definen los temas.
+- `src/lib/server/export.typ`: plantilla de los PDF. Los textos le llegan en `data.json`, nunca dentro de la plantilla.
 - `.github/scripts/`: cálculo de versión, prueba de la imagen y publicación.
 
 ## Convenciones

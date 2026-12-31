@@ -54,6 +54,14 @@ En **Resúmenes** se elige un mes o un año y se pulsa **Crear resumen**. Reúne
 
 En **Editar texto y momentos** se añade un texto propio y se eligen las notas y fotos que destacar. **Volver a generar** actualiza los datos y respeta esos cambios. Las fotos hechas a menos de 5 km cuentan como el mismo lugar.
 
+## Exportar a PDF
+
+En **Ajustes → Exportar a PDF** se crea un PDF de todo el diario, un mes, un año, un rango de fechas o un resumen, y se puede limitar a las notas con ciertas etiquetas. Lleva portada, notas por fecha, etiquetas, estado de ánimo y fotos; de los vídeos sale la miniatura con su fecha y duración. Se elige si incluye las fotos, el estado de ánimo y las ubicaciones, que van desactivadas.
+
+Se crea en tu servidor y en segundo plano: puedes cerrar la página y volver más tarde. Las fotos van reducidas. Los PDF se borran a las 24 horas o al reiniciar el contenedor, así que descárgalos antes.
+
+En las pruebas, 600 fotos necesitaron algo más de 300 MB de memoria y dieron un PDF de 69 MB; 3000 fotos, cerca de 1 GB. Si el servidor va justo, exporta por años.
+
 ## Recordatorio por Telegram
 
 Cada día, a la hora que elijas, un bot tuyo te hace una pregunta para ayudarte a recordar algo. También puede avisarte cuando ya se puede crear el resumen del mes o del año.
@@ -129,11 +137,12 @@ Al abrir el diario te pedirá una nueva. Las notas no se tocan.
 - **SvelteKit** sirve la web y **SQLite** guarda las notas.
 - Los archivos se suben por partes con **tus**: si se corta la conexión, siguen donde iban.
 - **FFmpeg** prepara de cada vídeo una versión de 720p, y **sharp** una versión ligera de cada foto. El original se conserva siempre y se puede descargar.
+- **Typst** compone los PDF, con fuentes incluidas en la imagen.
 - Formatos: JPG, PNG, WebP, GIF, AVIF, HEIC, MP4, MOV, M4V, WebM, MKV, AVI y 3GP.
 
 ## Desarrollo
 
-Necesitas Node 22 o posterior y FFmpeg.
+Necesitas Node 22 o posterior y FFmpeg. Para crear PDF, también [Typst](https://github.com/typst/typst/releases) 0.15.
 
 ```sh
 npm install

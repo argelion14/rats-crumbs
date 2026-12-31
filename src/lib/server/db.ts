@@ -7,7 +7,8 @@ export const dataDir = resolve(process.env.DATA_DIR ?? 'datos');
 export const dirs = {
 	originals: join(dataDir, 'originales'),
 	derived: join(dataDir, 'versiones'),
-	uploads: join(dataDir, 'subidas')
+	uploads: join(dataDir, 'subidas'),
+	exports: join(dataDir, 'exportaciones')
 };
 
 export const plain = (text: string) =>

@@ -29,6 +29,12 @@ export const entriesOfPeriod = (period: string) =>
 			.all(period) as Row[]
 	);
 
+/** Notas de un rango de días, los dos incluidos, de la más antigua a la más nueva. */
+export const entriesBetween = (from: string, to: string) =>
+	complete(
+		db().prepare(`SELECT ${ENTRY} FROM entries WHERE day BETWEEN ? AND ? ORDER BY day, id`).all(from, to) as Row[]
+	);
+
 export type Filter = { query?: string; tag?: number | null; mood?: number | null };
 
 /** Notas que cumplen todo lo indicado. Las 100 más recientes. */

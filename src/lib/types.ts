@@ -9,6 +9,22 @@ export type Media = {
 	duration: number | null;
 };
 
+/** Un PDF que se está creando o ya se puede descargar. */
+export type ExportJob = {
+	id: string;
+	title: string;
+	/** Nombre del archivo al descargarlo. */
+	name: string;
+	status: 'waiting' | 'photos' | 'composing' | 'ready' | 'failed';
+	/** Fotos preparadas y fotos en total. */
+	done: number;
+	total: number;
+	/** Fotos y vídeos que no salen porque no se pudieron leer. */
+	missing: number;
+	/** Bytes del PDF terminado. */
+	size: number;
+};
+
 export type Tag = { id: number; name: string; color: string };
 
 export type Entry = {

@@ -13,6 +13,10 @@
 
 <main class="page">
 	<h1>Ajustes</h1>
+	<section aria-labelledby="exportar">
+		<h2 id="exportar">Exportar a PDF</h2>
+		<p>Todo el diario, unas fechas o un resumen, con sus fotos. <a href="/exportar">Crear un PDF</a></p>
+	</section>
 	<section aria-labelledby="recordatorio">
 		<h2 id="recordatorio">Recordatorio por Telegram</h2>
 		<p>{data.reminder ? 'Activado.' : 'Desactivado.'} <a href="/ajustes/recordatorio">Cambiar el recordatorio</a></p>

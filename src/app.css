@@ -140,6 +140,19 @@ button {
 	font-weight: 600;
 }
 
+.check {
+	display: flex;
+	gap: 0.75rem;
+}
+
+.check input {
+	flex: none;
+	width: 1.25rem;
+	height: 1.25rem;
+	margin: 0.125rem 0 0;
+	accent-color: var(--tail);
+}
+
 /* Mapas. Los marcadores y los globos los crea Leaflet, así que su estilo no puede ir en el componente. */
 .map {
 	height: min(32rem, 65dvh);

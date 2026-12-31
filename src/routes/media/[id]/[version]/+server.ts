@@ -1,3 +1,4 @@
+import { attachment } from '#lib/server/download.ts';
 import { mediaFile } from '#lib/server/media.ts';
 import { parseRange } from '#lib/server/range.ts';
 import { error } from '@sveltejs/kit';
@@ -17,7 +18,7 @@ export const GET: RequestHandler = async ({ params, request }) => {
 		'Cache-Control': 'private, max-age=31536000, immutable'
 	});
 	if (file.download)
-		headers.set('Content-Disposition', `attachment; filename*=UTF-8''${encodeURIComponent(file.download)}`);
+		headers.set('Content-Disposition', attachment(file.download));
 
 	// Los navegadores piden los vídeos a trozos para poder avanzar y retroceder.
 	const range = parseRange(request.headers.get('range'), info.size);

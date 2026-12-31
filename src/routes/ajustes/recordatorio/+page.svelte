@@ -117,17 +117,6 @@
 		gap: 1rem;
 		margin-top: 1.5rem;
 	}
-	.check {
-		display: flex;
-		gap: 0.75rem;
-	}
-	.check input {
-		flex: none;
-		width: 1.25rem;
-		height: 1.25rem;
-		margin: 0.125rem 0 0;
-		accent-color: var(--tail);
-	}
 	.when {
 		display: grid;
 		grid-template-columns: 9rem minmax(0, 1fr);

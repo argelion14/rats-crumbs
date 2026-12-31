@@ -37,6 +37,9 @@ const paths = (id: string, kind: Media['kind']) => ({
 	ver: join(dirs.derived, kind === 'image' ? `${id}.webp` : `${id}.mp4`)
 });
 
+/** La imagen de la que sale la foto de un PDF: de los vídeos, su miniatura. Ninguna lleva dentro la ubicación. */
+export const photoSource = (id: string, kind: Media['kind']) => paths(id, kind)[kind === 'image' ? 'ver' : 'mini'];
+
 export function mediaFile(id: string, version: string) {
 	const row = db().prepare('SELECT * FROM media WHERE id = ?').get(id) as Row | undefined;
 	if (!row) return;

@@ -24,3 +24,6 @@ export function parseCoords(text: string): Coords | null {
 
 /** Cinco decimales son más o menos un metro. */
 export const writeCoords = ({ lat, lon }: Coords) => `${lat.toFixed(5)}, ${lon.toFixed(5)}`;
+
+export const mapLink = ({ lat, lon }: Coords) =>
+	`https://www.openstreetmap.org/?mlat=${lat.toFixed(5)}&mlon=${lon.toFixed(5)}#map=16/${lat.toFixed(5)}/${lon.toFixed(5)}`;

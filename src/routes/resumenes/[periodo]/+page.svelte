@@ -76,6 +76,7 @@
 
 	<div class="below">
 		<a class="button" href="/resumenes/{data.period}/editar">Editar texto y momentos</a>
+		<a class="button quiet" href="/exportar?resumen={data.period}">Exportar a PDF</a>
 		<form method="POST" action="?/generate" {@attach enhance()}><button class="button quiet">Volver a generar</button></form>
 		<button class="button quiet" type="button" onclick={() => dialog.showModal()}>Borrar resumen</button>
 	</div>
