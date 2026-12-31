@@ -3,6 +3,7 @@ node_modules/
 /.svelte-kit/
 .env
 *.log
+.claude/settings.local.json
 .DS_Store
 
 # Notas, fotos y vídeos: nunca al repositorio
