@@ -66,6 +66,7 @@
 		<div class="bar">
 			<button type="button" onclick={() => dialog.close()}>Cerrar</button>
 			{#if linkToEntry}<a href="/nota/{open.entryId}">Ver la nota</a>{/if}
+			{#if open.kind === 'image'}<a href="/mapa/{open.id}">Ubicación</a>{/if}
 			<a href="/media/{open.id}/original" download>Descargar original</a>
 		</div>
 		{#key open.id}
@@ -174,8 +175,9 @@
 	.bar {
 		display: flex;
 		align-items: center;
+		flex-wrap: wrap;
 		justify-content: space-between;
-		gap: 1rem;
+		gap: 0 1rem;
 		padding: 0.25rem 1rem;
 	}
 	.steps {

@@ -14,7 +14,7 @@ const START_TAGS = [
  * Cambios sobre las tablas de la primera versión, en orden. PRAGMA user_version guarda cuántos se han
  * aplicado. Solo se añaden al final: los publicados ya están en diarios reales y no se tocan.
  */
-export const MIGRATIONS: ((db: Database.Database) => void)[] = [
+export const MIGRATIONS: ((db: Database.Database) => unknown)[] = [
 	// 1. Etiquetas y estado de ánimo.
 	(db) => {
 		db.exec(`
@@ -35,7 +35,19 @@ export const MIGRATIONS: ((db: Database.Database) => void)[] = [
 		`);
 		const add = db.prepare('INSERT INTO tags (name, key, color) VALUES (?, plain(?), ?)');
 		for (const [name, color] of START_TAGS) add.run(name, name, color);
-	}
+	},
+	// 2. Ubicación y fecha de las fotos.
+	(db) =>
+		db.exec(`
+			ALTER TABLE media ADD COLUMN lat REAL;
+			ALTER TABLE media ADD COLUMN lon REAL;
+			-- Fecha y hora de la cámara, sin zona horaria.
+			ALTER TABLE media ADD COLUMN taken_at TEXT;
+			-- 0: faltan por leer los metadatos del original.
+			ALTER TABLE media ADD COLUMN info_read INTEGER NOT NULL DEFAULT 0;
+			-- 1: la ubicación se puso, corrigió o quitó a mano, y manda sobre la de la cámara.
+			ALTER TABLE media ADD COLUMN place_edited INTEGER NOT NULL DEFAULT 0;
+		`)
 ];
 
 /** Aplica lo que falte, todo o nada. Si ya hay notas, antes deja una copia de la base de datos. */

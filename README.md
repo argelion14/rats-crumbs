@@ -25,6 +25,29 @@ Cada nota admite varias etiquetas y un estado de ánimo de cinco niveles, los do
 
 Para filtrar, pulsa una etiqueta o un estado de ánimo en cualquier nota, o entra en **Filtrar por etiqueta o estado de ánimo**, debajo del calendario. Los filtros se combinan con el buscador.
 
+## Mapa de fotos
+
+Al subir una foto, el servidor lee del original dónde y cuándo se hizo (JPG, HEIC, PNG, WebP y AVIF) y la coloca en **Mapa**. Las fotos que ya tenías se leen solas al actualizar. Si una no tiene ubicación, aparece debajo del mapa para ponerla a mano. Para corregirla o quitarla, usa **Cambiar ubicación** en el mapa o **Ubicación** en el visor de fotos.
+
+**Privacidad.** El dibujo del mapa viene de [OpenStreetMap](https://www.openstreetmap.org). Al abrir un mapa, tu navegador le pide las zonas que estás viendo, así que ese servicio conoce esas zonas, tu dirección IP y la dirección desde la que abres el diario (exige este dato). Nunca recibe fotos, notas ni las coordenadas de los marcadores. Las fotos que muestra el diario no llevan la ubicación dentro; el archivo de **Descargar original**, sí.
+
+### Si las fotos del móvil llegan sin ubicación
+
+Algunos navegadores la quitan antes de enviar la foto, y el diario no puede recuperarla:
+
+| Móvil | Foto de la galería | Foto hecha desde el diario |
+| --- | --- | --- |
+| Android (Chrome, y también Firefox) | **La pierde siempre**: Android solo da la ubicación a las apps con un permiso que los navegadores no piden | Chrome suele conservarla |
+| iPhone (Safari) | La conserva desde iOS 17 si está activada en el selector | **La pierde casi siempre** |
+
+Para evitarlo:
+
+- **Android:** haz la foto desde **Añadir fotos o vídeos → Cámara**. Para las que ya tienes, pásalas al ordenador por cable y súbelas desde ahí, o pon la ubicación a mano.
+- **iPhone:** haz la foto con la app Cámara y elígela después de la fototeca. En el selector, pulsa **Opciones** y activa **Ubicación**. En Ajustes, la Cámara debe tener permiso de localización.
+- **Ordenador:** los navegadores envían el archivo tal cual.
+
+Estos datos vienen de [mediciones publicadas en 2026](https://dev.to/nishiokya/photo-gps-in-the-browser-ios-safari-and-android-chrome-fail-in-opposite-ways-3fkp), del [registro de errores de Safari](https://bugs.webkit.org/show_bug.cgi?id=207088) y, para Firefox, de [un solo testimonio](https://news.ycombinator.com/item?id=47750669). Pueden cambiar con cada versión.
+
 ## Temas
 
 Al pie de cada página se elige el tema: **Automático** (claro u oscuro, según el sistema), **Claro**, **Oscuro**, **Invernal** o **Primaveral**. Cada navegador recuerda el suyo.

@@ -6,6 +6,7 @@ import { extname, join } from 'node:path';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
 import { db, dirs } from './db.ts';
+import { readPhotoInfo } from './exif.ts';
 
 const exec = promisify(execFile);
 
@@ -92,8 +93,23 @@ function enqueue(id: string) {
 	});
 }
 
+/** Lee del original dónde y cuándo se hizo la foto: las versiones ligeras ya no llevan esos datos. */
+async function savePhotoInfo({ id, file }: Pick<Row, 'id' | 'file'>) {
+	const { lat, lon, takenAt } = await readPhotoInfo(join(dirs.originals, file));
+	db().prepare('UPDATE media SET taken_at = ?, info_read = 1 WHERE id = ?').run(takenAt, id);
+	db().prepare('UPDATE media SET lat = ?, lon = ? WHERE id = ? AND place_edited = 0').run(lat, lon, id);
+}
+
+/** Fotos subidas antes de que existiera el mapa. Si se interrumpe, sigue al volver a arrancar. */
+export async function readMissingInfo() {
+	const rows = db().prepare(`SELECT id, file FROM media WHERE kind = 'image' AND info_read = 0`).all();
+	for (const row of rows as Pick<Row, 'id' | 'file'>[])
+		await savePhotoInfo(row).catch((error) => console.error(`No se pudo leer ${row.file}:`, error));
+}
+
 async function processImage(row: Row) {
 	const original = join(dirs.originals, row.file);
+	await savePhotoInfo(row);
 	const { mini, ver } = paths(row.id, row.kind);
 	const convert = async (input: string) => {
 		const full = await sharp(input, { animated: true })
@@ -171,6 +187,7 @@ export async function cleanUp(now = Date.now()) {
 export function startMediaWork() {
 	const pending = db().prepare(`SELECT id FROM media WHERE status = 'pending' ORDER BY created_at`).all();
 	for (const { id } of pending as { id: string }[]) enqueue(id);
+	queue = queue.then(readMissingInfo).catch((error) => console.error('No se pudieron leer las fotos:', error));
 	const clean = () => cleanUp().catch((error) => console.error('No se pudo limpiar:', error));
 	clean();
 	setInterval(clean, 6 * 3_600_000).unref();

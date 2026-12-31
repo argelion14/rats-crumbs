@@ -21,6 +21,7 @@
 		<nav aria-label="Principal">
 			<a href="/" aria-current={current('/')}>Diario</a>
 			<a href="/galeria" aria-current={current('/galeria')}>Fotos y vídeos</a>
+			<a href="/mapa" aria-current={current('/mapa')}>Mapa</a>
 		</nav>
 		<form class="search" action="/buscar" role="search">
 			<input

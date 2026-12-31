@@ -140,6 +140,54 @@ button {
 	font-weight: 600;
 }
 
+/* Mapas. Los marcadores y los globos los crea Leaflet, así que su estilo no puede ir en el componente. */
+.map {
+	height: min(32rem, 65dvh);
+	border-radius: 0.75rem;
+	/* Los controles de Leaflet llevan un z-index alto: que no salgan de su caja. */
+	isolation: isolate;
+	font: inherit;
+}
+
+.map .map-crumb {
+	display: grid;
+	place-items: center;
+	border: 2px solid var(--on-crumb);
+	border-radius: 46% 54% 50% 50% / 55% 48% 52% 45%;
+	background: var(--crumb);
+	color: var(--on-crumb);
+	font: 650 0.9375rem var(--ui);
+}
+
+.map .leaflet-popup-content-wrapper,
+.map .leaflet-popup-tip {
+	background: var(--sheet);
+	color: var(--ink);
+}
+
+.map-photo {
+	font: 0.9375rem/1.4 var(--ui);
+}
+
+.map-photo img {
+	display: block;
+	width: 100%;
+	height: 8rem;
+	border-radius: 0.375rem;
+	object-fit: cover;
+}
+
+.map .map-photo p {
+	margin: 0.5rem 0 0;
+}
+
+.map .map-photo a {
+	display: block;
+	padding: 0.5rem 0;
+	color: var(--ink);
+	text-decoration: underline;
+}
+
 /* Ventana que pide confirmación. */
 .ask {
 	width: min(100% - 2rem, 26rem);
