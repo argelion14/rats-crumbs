@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '../app.css';
 	import favicon from '#lib/assets/favicon.svg';
+	import { noticeOf, noticeText } from '#lib/version.ts';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 
@@ -35,6 +36,17 @@
 {/if}
 
 {@render children()}
+
+{#if data.version}
+	<footer>
+		<a href="/acerca" aria-current={current('/acerca')}>
+			Rat's Crumbs {data.version.current === 'dev' ? 'dev' : `v${data.version.current}`}
+		</a>
+		{#if noticeOf(data.version) === 'available'}
+			<a class="new" href="/acerca">{noticeText(data.version)}</a>
+		{/if}
+	</footer>
+{/if}
 
 <style>
 	header {
@@ -79,6 +91,23 @@
 		border: 0;
 		background: none;
 		color: var(--fur);
+	}
+	footer {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0 1.5rem;
+		width: min(100% - 2rem, 70rem);
+		margin: 0 auto;
+		padding-bottom: 1rem;
+		color: var(--fur);
+		font-size: 0.875rem;
+	}
+	footer a {
+		padding: 0.6rem 0;
+	}
+	footer .new {
+		color: var(--tail);
+		font-weight: 600;
 	}
 	@media (max-width: 48rem) {
 		.out {
