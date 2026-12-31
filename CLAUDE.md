@@ -42,5 +42,6 @@ npx vitest run tests/temas.test.ts          # un solo archivo
 
 ## Ramas y versiones
 
+- **No crees ramas nuevas.** La única que puedes crear es `development`, y ahí van todos los commits, sin ramas por tarea ni worktrees. Lo impide `.claude/hooks/ramas.mjs`; no lo esquives ni lo cambies sin que el usuario lo pida.
 - Se trabaja en `development`. **Todo push a `main` publica una versión**: no lo hagas sin que el usuario lo pida.
 - El número sale de los commits (Conventional Commits): `feat:` sube MINOR, `feat!:` o `BREAKING CHANGE:` sube MAJOR y lo demás PATCH. No se edita a mano la versión de `package.json` ni se crean tags.
