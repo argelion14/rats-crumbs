@@ -1,0 +1,97 @@
+<script lang="ts">
+	import '../app.css';
+	import favicon from '#lib/assets/favicon.svg';
+	import { page } from '$app/state';
+	import type { LayoutProps } from './$types';
+
+	let { data, children }: LayoutProps = $props();
+	const current = (path: string) => (page.url.pathname === path ? 'page' : undefined);
+</script>
+
+<svelte:head>
+	<link rel="icon" href={favicon} />
+	<title>Rat's Crumbs</title>
+</svelte:head>
+
+{#if data.loggedIn}
+	<header>
+		<a class="brand" href="/"><img src={favicon} alt="" width="28" height="28" />Rat's Crumbs</a>
+		<nav aria-label="Principal">
+			<a href="/" aria-current={current('/')}>Diario</a>
+			<a href="/galeria" aria-current={current('/galeria')}>Fotos y vídeos</a>
+		</nav>
+		<form class="search" action="/buscar" role="search">
+			<input
+				class="field"
+				type="search"
+				name="q"
+				aria-label="Buscar en las notas"
+				placeholder="Buscar en las notas"
+				value={page.url.pathname === '/buscar' ? page.url.searchParams.get('q') : ''}
+			/>
+		</form>
+		<form class="out" method="POST" action="/salir"><button>Salir</button></form>
+	</header>
+{/if}
+
+{@render children()}
+
+<style>
+	header {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1.5rem;
+		width: min(100% - 2rem, 70rem);
+		margin: 0 auto;
+		padding-top: 1rem;
+	}
+	.brand {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 1.25rem;
+		font-weight: 750;
+		letter-spacing: -0.02em;
+		text-decoration: none;
+	}
+	nav {
+		display: flex;
+		gap: 1.25rem;
+	}
+	nav a {
+		padding: 0.6rem 0;
+		color: var(--fur);
+		text-decoration: none;
+	}
+	nav a[aria-current] {
+		color: var(--ink);
+		font-weight: 600;
+		box-shadow: inset 0 -3px var(--crumb);
+	}
+	.search {
+		margin-left: auto;
+		width: 16rem;
+	}
+	.out button {
+		min-height: 2.75rem;
+		padding: 0;
+		border: 0;
+		background: none;
+		color: var(--fur);
+	}
+	@media (max-width: 48rem) {
+		.out {
+			order: 1;
+			margin-left: auto;
+		}
+		nav {
+			order: 2;
+			width: 100%;
+		}
+		.search {
+			order: 3;
+			width: 100%;
+		}
+	}
+</style>

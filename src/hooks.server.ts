@@ -1,0 +1,26 @@
+import { hasPassword, isLoggedIn } from '#lib/server/auth.ts';
+import { startMediaWork } from '#lib/server/media.ts';
+import { isForeignRequest } from '#lib/server/origin.ts';
+import { redirect } from '@sveltejs/kit';
+import type { Handle, ServerInit } from '@sveltejs/kit/hooks';
+
+export const init: ServerInit = () => startMediaWork();
+
+export const handle: Handle = async ({ event, resolve }) => {
+	const { request, url, locals, cookies } = event;
+	if (isForeignRequest(request, request.headers.get('host')))
+		return new Response('Petición rechazada: viene de otra web.', { status: 403 });
+
+	locals.loggedIn = isLoggedIn(cookies);
+	const isPublic = ['/entrar', '/empezar'].includes(event.route.id ?? '');
+	if (!locals.loggedIn && !isPublic) {
+		if (/^\/(api|media)\//.test(url.pathname)) return new Response('Hay que entrar.', { status: 401 });
+		redirect(303, hasPassword() ? '/entrar' : '/empezar');
+	}
+
+	const response = await resolve(event);
+	response.headers.set('X-Content-Type-Options', 'nosniff');
+	response.headers.set('X-Frame-Options', 'DENY');
+	response.headers.set('Referrer-Policy', 'same-origin');
+	return response;
+};
