@@ -6,4 +6,6 @@ datos
 .env
 .github
 .vscode
+.claude
+CLAUDE.md
 tests

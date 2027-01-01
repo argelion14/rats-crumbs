@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="es" data-theme="%tema%">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="color-scheme" content="light dark" />
+		<title>Rat's Crumbs</title>
+		<style>
+			/* Esta página va suelta, sin src/app.css. Sin tema, o si no se puede leer, sigue al dispositivo. */
+			:root {
+				color-scheme: light dark;
+				background: light-dark(#e4e3ea, #201d28);
+				color: light-dark(#2b2536, #ece9f1);
+			}
+			:root[data-theme='claro'],
+			:root[data-theme='invernal'],
+			:root[data-theme='primaveral'] {
+				color-scheme: light;
+			}
+			:root[data-theme='oscuro'] {
+				color-scheme: dark;
+			}
+			a {
+				color: inherit;
+			}
+			body {
+				max-width: 30rem;
+				margin: 0 auto;
+				padding: 20vh 1rem;
+				font: 1.125rem/1.5 system-ui, sans-serif;
+			}
+		</style>
+	</head>
+	<body>
+		<h1>%sveltekit.error.message%</h1>
+		<p><a href="/">Volver al diario</a></p>
+	</body>
+</html>

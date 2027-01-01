@@ -15,7 +15,11 @@
 			<MediaGrid {media} linkToEntry />
 		</section>
 	{:else}
-		<p>Aquí aparecerán las fotos y los vídeos que añadas a tus notas. <a href="/">Escribir una nota</a></p>
+		{#if data.user?.role === 'admin'}
+			<p>Aquí aparecerán las fotos y los vídeos que añadas a tus notas. <a href="/">Escribir una nota</a></p>
+		{:else}
+			<p>Todavía no hay fotos ni vídeos compartidos contigo.</p>
+		{/if}
 	{/each}
 </main>
 

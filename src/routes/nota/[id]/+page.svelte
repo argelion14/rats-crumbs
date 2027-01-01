@@ -1,28 +1,34 @@
 <script lang="ts">
 	import Composer from '#lib/components/Composer.svelte';
+	import EntryList from '#lib/components/EntryList.svelte';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
-	let dialog: HTMLDialogElement;
+	let dialog = $state<HTMLDialogElement>();
 </script>
 
 <main class="page">
-	<h1>Editar nota</h1>
-	{#key data.entry.id}
-		<Composer entry={data.entry} action="?/save" message={form?.message} />
-	{/key}
-	<div class="below">
-		<a class="button quiet" href="/?mes={data.entry.day.slice(0, 7)}#dia-{data.entry.day}">Volver sin guardar</a>
-		<button class="button quiet" type="button" onclick={() => dialog.showModal()}>Borrar nota</button>
-	</div>
+	{#if data.user?.role !== 'admin'}
+		<EntryList entries={[data.entry]} showYear />
+		<p class="below"><a href="/?mes={data.entry.day.slice(0, 7)}#dia-{data.entry.day}">Ver en el diario</a></p>
+	{:else}
+		<h1>Editar nota</h1>
+		{#key data.entry.id}
+			<Composer entry={data.entry} tags={data.tags} draft={data.draft} action="?/save" message={form && 'message' in form ? form.message : undefined} />
+		{/key}
+		<div class="below">
+			<a class="button quiet" href="/?mes={data.entry.day.slice(0, 7)}#dia-{data.entry.day}">Volver sin guardar</a>
+			<button class="button quiet" type="button" onclick={() => dialog?.showModal()}>Borrar nota</button>
+		</div>
+	{/if}
 </main>
 
-<dialog bind:this={dialog} aria-labelledby="borrar">
+<dialog class="ask" bind:this={dialog} aria-labelledby="borrar">
 	<h2 id="borrar">¿Borrar esta nota?</h2>
-	<p>Se borrarán también sus fotos y vídeos, incluidos los originales. No se puede deshacer.</p>
+	<p>Irá a la papelera con sus fotos y vídeos{data.trashDays ? `. Desde ahí la puedes restaurar durante ${data.trashDays} días` : ', y desde ahí la puedes restaurar'}.</p>
 	<form method="POST" action="?/delete">
-		<button class="button quiet" type="button" onclick={() => dialog.close()}>Cancelar</button>
-		<button class="button danger">Borrar nota</button>
+		<button class="button quiet" type="button" onclick={() => dialog?.close()}>Cancelar</button>
+		<button class="button danger">Mover a la papelera</button>
 	</form>
 </dialog>
 
@@ -39,24 +45,5 @@
 		justify-content: space-between;
 		gap: 0.5rem;
 		margin-top: 1rem;
-	}
-	dialog {
-		width: min(100% - 2rem, 26rem);
-		padding: 1.5rem;
-		border: 0;
-		border-radius: 0.75rem;
-		background: var(--sheet);
-		color: var(--ink);
-	}
-	dialog::backdrop {
-		background: #17141dbf;
-	}
-	dialog p {
-		margin: 0.5rem 0 1.25rem;
-	}
-	dialog form {
-		display: flex;
-		justify-content: flex-end;
-		gap: 0.5rem;
 	}
 </style>

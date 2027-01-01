@@ -5,7 +5,9 @@ import { link, readdir, rename, rm, stat } from 'node:fs/promises';
 import { extname, join } from 'node:path';
 import { promisify } from 'node:util';
 import sharp from 'sharp';
+import type { Scope } from './access.ts';
 import { db, dirs } from './db.ts';
+import { readPhotoInfo } from './exif.ts';
 
 const exec = promisify(execFile);
 
@@ -36,8 +38,20 @@ const paths = (id: string, kind: Media['kind']) => ({
 	ver: join(dirs.derived, kind === 'image' ? `${id}.webp` : `${id}.mp4`)
 });
 
-export function mediaFile(id: string, version: string) {
-	const row = db().prepare('SELECT * FROM media WHERE id = ?').get(id) as Row | undefined;
+/** La imagen de la que sale la foto de un PDF: de los vídeos, su miniatura. Ninguna lleva dentro la ubicación. */
+export const photoSource = (id: string, kind: Media['kind']) => paths(id, kind)[kind === 'image' ? 'ver' : 'mini'];
+
+/**
+ * Un lector solo abre los archivos de notas compartidas, y no los originales: llevan dentro la ubicación.
+ */
+export function mediaFile(id: string, version: string, scope: Scope) {
+	if (scope !== 'all' && version === 'original') return;
+	const row = db()
+		.prepare(
+			`SELECT * FROM media WHERE id = ?
+			 ${scope === 'all' ? '' : 'AND entry_id IN (SELECT id FROM notes WHERE private = 0)'}`
+		)
+		.get(id) as Row | undefined;
 	if (!row) return;
 	if (version === 'original')
 		return { path: join(dirs.originals, row.file), mime: fileType(row.file)[1], download: row.name };
@@ -62,13 +76,30 @@ export async function addMedia(id: string, name: string) {
 	enqueue(id);
 }
 
-export async function removeMedia(id: string) {
-	const row = db().prepare('SELECT * FROM media WHERE id = ?').get(id) as Row | undefined;
-	if (!row) return;
+/** Quita el archivo de la base de datos y apunta lo que hay que borrar del disco. Va dentro de una transacción. */
+export function dropMedia(id: string) {
+	db().prepare('INSERT OR IGNORE INTO purges (id, kind, file) SELECT id, kind, file FROM media WHERE id = ?').run(id);
 	db().prepare('DELETE FROM media WHERE id = ?').run(id);
-	const { mini, ver } = paths(id, row.kind);
-	const files = [join(dirs.originals, row.file), join(dirs.uploads, id), join(dirs.uploads, `${id}.json`), mini, ver];
-	await Promise.all(files.map((file) => rm(file, { force: true })));
+}
+
+/** Borra del disco lo apuntado. Lo que falle, o quede a medias si se apaga el servidor, se repite después. */
+export async function purgeFiles() {
+	const inUse = db().prepare('SELECT 1 FROM media WHERE id = ? OR file = ?');
+	for (const row of db().prepare('SELECT * FROM purges').all() as Pick<Row, 'id' | 'kind' | 'file'>[]) {
+		const { mini, ver } = paths(row.id, row.kind);
+		const files = [join(dirs.originals, row.file), join(dirs.uploads, row.id), join(dirs.uploads, `${row.id}.json`), mini, ver];
+		try {
+			if (!inUse.get(row.id, row.file)) await Promise.all(files.map((file) => rm(file, { force: true })));
+			db().prepare('DELETE FROM purges WHERE id = ?').run(row.id);
+		} catch (error) {
+			console.error(`No se pudo borrar ${row.file}, se repetirá más tarde:`, (error as NodeJS.ErrnoException).code);
+		}
+	}
+}
+
+export async function removeMedia(id: string) {
+	db().transaction(() => dropMedia(id))();
+	await purgeFiles();
 }
 
 let queue = Promise.resolve();
@@ -92,8 +123,23 @@ function enqueue(id: string) {
 	});
 }
 
+/** Lee del original dónde y cuándo se hizo la foto: las versiones ligeras ya no llevan esos datos. */
+async function savePhotoInfo({ id, file }: Pick<Row, 'id' | 'file'>) {
+	const { lat, lon, takenAt } = await readPhotoInfo(join(dirs.originals, file));
+	db().prepare('UPDATE media SET taken_at = ?, info_read = 1 WHERE id = ?').run(takenAt, id);
+	db().prepare('UPDATE media SET lat = ?, lon = ? WHERE id = ? AND place_edited = 0').run(lat, lon, id);
+}
+
+/** Fotos subidas antes de que existiera el mapa. Si se interrumpe, sigue al volver a arrancar. */
+export async function readMissingInfo() {
+	const rows = db().prepare(`SELECT id, file FROM media WHERE kind = 'image' AND info_read = 0`).all();
+	for (const row of rows as Pick<Row, 'id' | 'file'>[])
+		await savePhotoInfo(row).catch((error) => console.error(`No se pudo leer ${row.file}:`, error));
+}
+
 async function processImage(row: Row) {
 	const original = join(dirs.originals, row.file);
+	await savePhotoInfo(row);
 	const { mini, ver } = paths(row.id, row.kind);
 	const convert = async (input: string) => {
 		const full = await sharp(input, { animated: true })
@@ -162,8 +208,12 @@ export async function cleanUp(now = Date.now()) {
 		const info = await stat(path).catch(() => null);
 		if (info && now - info.mtimeMs > STALE) await rm(path, { force: true });
 	}
+	// Los que esperan en un borrador se quedan.
 	const orphans = db()
-		.prepare('SELECT id FROM media WHERE entry_id IS NULL AND created_at < ?')
+		.prepare(
+			`SELECT id FROM media WHERE entry_id IS NULL AND created_at < ?
+			 AND id NOT IN (SELECT value FROM drafts, json_each(drafts.content, '$.media'))`
+		)
 		.all(now - STALE) as { id: string }[];
 	for (const { id } of orphans) await removeMedia(id);
 }
@@ -171,6 +221,7 @@ export async function cleanUp(now = Date.now()) {
 export function startMediaWork() {
 	const pending = db().prepare(`SELECT id FROM media WHERE status = 'pending' ORDER BY created_at`).all();
 	for (const { id } of pending as { id: string }[]) enqueue(id);
+	queue = queue.then(readMissingInfo).catch((error) => console.error('No se pudieron leer las fotos:', error));
 	const clean = () => cleanUp().catch((error) => console.error('No se pudo limpiar:', error));
 	clean();
 	setInterval(clean, 6 * 3_600_000).unref();

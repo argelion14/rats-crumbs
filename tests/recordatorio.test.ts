@@ -1,0 +1,188 @@
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { afterAll, beforeEach, expect, test, vi } from 'vitest';
+
+const dir = mkdtempSync(join(tmpdir(), 'migas-'));
+const TOKEN = '123:secreto-de-prueba';
+Object.assign(process.env, { DATA_DIR: dir, TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: '42' });
+const { db } = await import('../src/lib/server/db.ts');
+const { saveEntry } = await import('../src/lib/server/entries.ts');
+const { generateSummary } = await import('../src/lib/server/summaries.ts');
+const reminder = await import('../src/lib/server/reminder.ts');
+
+const telegram = vi.fn<typeof fetch>();
+const log = vi.spyOn(console, 'error').mockImplementation(() => {});
+const MINUTE = 60_000;
+const at = (iso: string) => Date.parse(iso);
+const texts = () => telegram.mock.calls.map(([, init]) => JSON.parse(String(init!.body)).text as string);
+const settings = (change = {}) => ({
+	enabled: true,
+	time: '21:00',
+	timezone: 'Europe/Madrid',
+	skipIfWritten: true,
+	summaries: false,
+	url: '',
+	questions: ['¿Uno?', '¿Dos?', '¿Tres?'],
+	...change
+});
+
+beforeEach(() => {
+	// Las notas guardan cuándo se crean: con el reloj real, el test fallaría al llegar a las fechas que simula.
+	vi.useFakeTimers({ toFake: ['Date'], now: at('2026-11-20T10:00Z') });
+	vi.stubGlobal('fetch', telegram.mockReset().mockImplementation(async () => Response.json({ ok: true })));
+	db().exec(`DELETE FROM settings; DELETE FROM entries; DELETE FROM summaries`);
+	log.mockClear();
+});
+afterAll(() => {
+	vi.useRealTimers();
+	db().close();
+	rmSync(dir, { recursive: true, force: true });
+});
+
+test('avisa una vez al día, a su hora y con una pregunta distinta', async () => {
+	reminder.saveSettings(settings({ url: 'http://casa:8420' }), at('2026-12-01T10:00Z'));
+	await reminder.remind(at('2026-12-01T19:59Z'));
+	expect(telegram).not.toHaveBeenCalled();
+	for (const time of ['2026-12-01T20:00Z', '2026-12-01T20:01Z', '2026-12-01T22:59Z', '2026-12-02T20:00Z', '2026-12-03T20:30Z', '2026-12-04T20:00Z'])
+		await reminder.remind(at(time));
+	expect(texts().map((text) => text.split('\n')[0])).toEqual(['¿Uno?', '¿Dos?', '¿Tres?', '¿Uno?']);
+	expect(texts()[0]).toContain('http://casa:8420');
+	expect(telegram.mock.calls[0][0]).toBe(`https://api.telegram.org/bot${TOKEN}/sendMessage`);
+});
+
+test('no repite el aviso al reiniciar', async () => {
+	reminder.saveSettings(settings(), at('2026-12-01T10:00Z'));
+	await reminder.remind(at('2026-12-01T20:00Z'));
+	// Se pierde la memoria y queda la base de datos.
+	vi.resetModules();
+	const restarted = await import('../src/lib/server/reminder.ts');
+	const again = await import('../src/lib/server/db.ts');
+	await restarted.remind(at('2026-12-01T20:05Z'));
+	expect(telegram).toHaveBeenCalledTimes(1);
+	await restarted.remind(at('2026-12-02T20:05Z'));
+	expect(texts()).toEqual(['¿Uno?', '¿Dos?']);
+	again.db().close();
+});
+
+test('al activarlo con la hora ya pasada empieza al día siguiente', async () => {
+	reminder.saveSettings(settings(), at('2026-12-01T21:00Z'));
+	await reminder.remind(at('2026-12-01T21:01Z'));
+	expect(telegram).not.toHaveBeenCalled();
+	await reminder.remind(at('2026-12-02T20:00Z'));
+	expect(telegram).toHaveBeenCalledTimes(1);
+});
+
+test('respeta el cambio de hora', async () => {
+	// En verano, las 21:00 de Madrid son las 19:00 UTC; en invierno, las 20:00.
+	reminder.saveSettings(settings(), at('2026-10-24T08:00Z'));
+	await reminder.remind(at('2026-10-24T18:59Z'));
+	expect(telegram).toHaveBeenCalledTimes(0);
+	await reminder.remind(at('2026-10-24T19:00Z'));
+	expect(telegram).toHaveBeenCalledTimes(1);
+	await reminder.remind(at('2026-10-25T19:30Z'));
+	expect(telegram).toHaveBeenCalledTimes(1);
+	await reminder.remind(at('2026-10-25T20:00Z'));
+	expect(telegram).toHaveBeenCalledTimes(2);
+
+	// 28 de marzo de 2027: las 02:30 no existen, y el 31 de octubre pasan dos veces.
+	reminder.saveSettings(settings({ time: '02:30' }), at('2027-03-27T00:00Z'));
+	telegram.mockClear();
+	await reminder.remind(at('2027-03-28T00:59Z'));
+	expect(telegram).toHaveBeenCalledTimes(0);
+	await reminder.remind(at('2027-03-28T01:00Z'));
+	expect(telegram).toHaveBeenCalledTimes(1);
+	await reminder.remind(at('2027-10-31T00:30Z'));
+	await reminder.remind(at('2027-10-31T01:30Z'));
+	expect(telegram).toHaveBeenCalledTimes(2);
+});
+
+test('no avisa si hoy ya hay una nota, salvo que se pida', async () => {
+	vi.useFakeTimers({ toFake: ['Date'], now: at('2026-12-01T09:00Z') });
+	// Escrita hoy, aunque sea sobre otro día.
+	await saveEntry({ day: '2026-11-20', body: 'Tarde pero segura', media: [] });
+	vi.useRealTimers();
+	reminder.saveSettings(settings(), at('2026-12-01T10:00Z'));
+	await reminder.remind(at('2026-12-01T20:00Z'));
+	expect(telegram).not.toHaveBeenCalled();
+	await saveEntry({ day: '2026-12-02', body: 'De hoy', media: [] });
+	await reminder.remind(at('2026-12-02T20:00Z'));
+	expect(telegram).not.toHaveBeenCalled();
+	reminder.saveSettings(settings({ skipIfWritten: false }), at('2026-12-02T10:00Z'));
+	await saveEntry({ day: '2026-12-03', body: 'De hoy', media: [] });
+	await reminder.remind(at('2026-12-03T20:00Z'));
+	expect(telegram).toHaveBeenCalledTimes(1);
+});
+
+test('reintenta si falla, espera lo que pide Telegram y no enseña el token', async () => {
+	reminder.saveSettings(settings(), at('2026-12-01T10:00Z'));
+	const start = at('2026-12-01T20:00Z');
+	telegram.mockRejectedValueOnce(new TypeError(`fallo en https://api.telegram.org/bot${TOKEN}`));
+	await reminder.remind(start);
+	expect(reminder.reminderError()).toBe('No se ha podido conectar con Telegram.');
+	await reminder.remind(start + MINUTE / 2);
+	expect(telegram).toHaveBeenCalledTimes(1);
+
+	telegram.mockResolvedValueOnce(Response.json({ ok: false, parameters: { retry_after: 600 } }, { status: 429 }));
+	await reminder.remind(start + MINUTE);
+	await reminder.remind(start + 10 * MINUTE);
+	expect(telegram).toHaveBeenCalledTimes(2);
+	await reminder.remind(start + 11 * MINUTE);
+	expect(telegram).toHaveBeenCalledTimes(3);
+	expect(new Set(texts())).toEqual(new Set(['¿Uno?']));
+	expect(reminder.reminderError()).toBeNull();
+
+	const stored = db().prepare('SELECT value FROM settings').all();
+	expect(JSON.stringify([log.mock.calls, stored])).not.toContain('secreto');
+});
+
+test('avisa del resumen del mes y del año una sola vez, sin contenido de las notas', async () => {
+	await saveEntry({ day: '2026-11-10', body: 'SECRETO', media: [] });
+	await saveEntry({ day: '2026-12-10', body: 'SECRETO', media: [] });
+	reminder.saveSettings(settings({ summaries: true, url: 'http://casa' }), at('2026-12-15T10:00Z'));
+	await reminder.remind(at('2026-12-15T20:00Z'));
+	expect(telegram).toHaveBeenCalledTimes(1);
+	telegram.mockClear();
+	await reminder.remind(at('2027-01-01T20:00Z'));
+	await reminder.remind(at('2027-01-01T20:01Z'));
+	expect(texts()[1]).toBe(
+		'Ya puedes crear el resumen de diciembre de 2026 y el resumen de 2026.\n\nCrearlo: http://casa/resumenes'
+	);
+	expect(telegram).toHaveBeenCalledTimes(2);
+
+	// Enero no tiene notas y no avisa; el de febrero ya estaba creado.
+	await saveEntry({ day: '2027-02-10', body: 'SECRETO', media: [] });
+	generateSummary('2027-02');
+	telegram.mockClear();
+	await reminder.remind(at('2027-02-01T20:00Z'));
+	await reminder.remind(at('2027-03-01T20:00Z'));
+	expect(texts().filter((text) => text.includes('resumen'))).toEqual([]);
+	expect(texts().join()).not.toContain('SECRETO');
+});
+
+test('valida los ajustes', () => {
+	const form = (change = {}) => {
+		const data = new FormData();
+		const values = { enabled: 'on', time: '08:05', timezone: 'Atlantic/Canary', url: 'http://casa:8420/ ', questions: ' ¿A?\r\n\r\n¿B?\n¿A?', ...change };
+		for (const [name, value] of Object.entries(values)) data.set(name, value);
+		return data;
+	};
+	expect(reminder.readSettings(form())).toEqual({
+		enabled: true,
+		time: '08:05',
+		timezone: 'Atlantic/Canary',
+		skipIfWritten: false,
+		summaries: false,
+		url: 'http://casa:8420',
+		questions: ['¿A?', '¿B?']
+	});
+	for (const bad of [{ time: '24:00' }, { timezone: 'Marte/Cráter' }, { url: 'javascript:alert(1)' }, { questions: ' ' }])
+		expect(() => reminder.readSettings(form(bad))).toThrow(reminder.SettingsError);
+});
+
+test('el mensaje de prueba dice qué falla', async () => {
+	telegram.mockResolvedValueOnce(Response.json({ ok: false, description: 'chat not found' }, { status: 400 }));
+	expect(await reminder.sendTest(1e12)).toContain('TELEGRAM_CHAT_ID');
+	expect(await reminder.sendTest(1e12 + 5000)).toContain('Espera');
+	expect(await reminder.sendTest(1e12 + 10_000)).toBeNull();
+});

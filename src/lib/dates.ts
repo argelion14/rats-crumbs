@@ -18,6 +18,7 @@ export function today(now = new Date()) {
 export const dayTitle = (day: string) => capital(format(day, { weekday: 'long', day: 'numeric' }));
 export const fullDate = (day: string) =>
 	capital(format(day, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
+export const dayMonthYear = (day: string) => format(day, { day: 'numeric', month: 'long', year: 'numeric' });
 export const monthTitle = (month: string) =>
 	capital(format(`${month}-01`, { month: 'long', year: 'numeric' }));
 
