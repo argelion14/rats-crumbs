@@ -15,11 +15,32 @@ export const build = {
 const repoName = env('APP_REPOSITORY') || 'argelion14/rats-crumbs';
 export const repo = /^[a-z\d][a-z\d-]*\/(?!\.{1,2}$)[\w.-]+$/i.test(repoName) ? repoName : null;
 
-const hours = Number(env('UPDATE_CHECK_INTERVAL_HOURS'));
-const interval = (hours >= 1 && hours <= 168 ? hours : 6) * HOUR;
-const enabled = !['false', '0', 'no', 'off'].includes(env('UPDATE_CHECK_ENABLED').toLowerCase());
 /** Una compilación de desarrollo no tiene versión que comparar, así que no consulta nada. */
-export const checksActive = enabled && build.version !== 'dev' && !!repo;
+export const canCheck = build.version !== 'dev' && !!repo;
+
+export type CheckSettings = { enabled: boolean; hours: number };
+export class CheckSettingsError extends Error {}
+
+/** Lo guardado en la web manda sobre las variables de entorno. */
+export function checkSettings(): CheckSettings {
+	const saved = db().prepare(`SELECT value FROM settings WHERE key = 'update-checks'`).pluck().get() as string | undefined;
+	if (saved) return JSON.parse(saved);
+	const hours = Number(env('UPDATE_CHECK_INTERVAL_HOURS'));
+	return {
+		enabled: !['false', '0', 'no', 'off'].includes(env('UPDATE_CHECK_ENABLED').toLowerCase()),
+		hours: hours >= 1 && hours <= 168 ? hours : 6
+	};
+}
+
+export function saveCheckSettings(form: FormData) {
+	const hours = Number(form.get('hours'));
+	if (!Number.isInteger(hours) || hours < 1 || hours > 168) throw new CheckSettingsError('Escribe un número de horas entre 1 y 168.');
+	db()
+		.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('update-checks', ?)`)
+		.run(JSON.stringify({ enabled: form.has('enabled'), hours } satisfies CheckSettings));
+}
+
+export const checksActive = () => canCheck && checkSettings().enabled;
 
 type Cache = {
 	repo: string | null;
@@ -47,7 +68,7 @@ function saveCache(cache: Cache) {
 }
 
 export function versionInfo(): VersionInfo {
-	const { tag, error, checkedAt }: Cache = checksActive ? readCache() : { repo };
+	const { tag, error, checkedAt }: Cache = checksActive() ? readCache() : { repo };
 	const latest = parseVersion(tag);
 	return {
 		current: build.version,
@@ -136,17 +157,17 @@ function refresh(manual: boolean) {
 export function untilNextCheck(now = Date.now()) {
 	const { checkedAt = 0, retryAt = 0 } = readCache();
 	if (checkedAt > now) return 0;
-	return Math.max(0, checkedAt + interval - now, retryAt - now);
+	return Math.max(0, checkedAt + checkSettings().hours * HOUR - now, retryAt - now);
 }
 
 /** Consulta si ya toca. */
 export async function checkIfDue() {
-	if (checksActive && untilNextCheck() === 0) await refresh(false);
+	if (checksActive() && untilNextCheck() === 0) await refresh(false);
 }
 
 /** «Comprobar ahora». Devuelve el motivo si todavía no se puede. */
 export async function checkNow(): Promise<string | null> {
-	if (!checksActive) return 'Las comprobaciones están desactivadas.';
+	if (!checksActive()) return 'Las comprobaciones están desactivadas.';
 	const now = Date.now();
 	const { manualAt = 0, retryAt = 0 } = readCache();
 	if (retryAt > now)
@@ -159,13 +180,15 @@ export async function checkNow(): Promise<string | null> {
 
 /** Consulta en segundo plano. Un fallo aquí nunca llega al diario. */
 export function startUpdateChecks() {
-	if (!checksActive) return;
+	if (!canCheck) return;
 	const tick = async () => {
-		let wait = 5 * MINUTE;
+		// Se mira cada minuto si toca, para que un cambio en Ajustes valga sin reiniciar.
+		let wait = MINUTE;
 		try {
 			await checkIfDue();
-			wait = Math.max(MINUTE, untilNextCheck());
 		} catch {
+			// Sin poder guardar la fecha de la consulta, se repetiría cada minuto.
+			wait = 5 * MINUTE;
 			console.error('No se ha podido guardar la consulta de actualizaciones.');
 		}
 		setTimeout(tick, wait).unref();

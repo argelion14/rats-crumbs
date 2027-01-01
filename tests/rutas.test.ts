@@ -97,7 +97,8 @@ const ROUTES: Record<string, Row[]> = {
 		['GET', '/ajustes', 303, 403, 200],
 		['POST', '/ajustes?/create', 303, 403, 200, { name: 'Playa', color: '#112233' }],
 		['POST', '/ajustes?/update', 303, 403, 400, { id: '1', name: '', color: '#112233' }],
-		['POST', '/ajustes?/delete', 303, 403, 200, { id: '9999' }]
+		['POST', '/ajustes?/delete', 303, 403, 200, { id: '9999' }],
+		['POST', '/ajustes?/updates', 303, 403, 400, {}]
 	],
 	'/ajustes/recordatorio': [
 		['GET', '/ajustes/recordatorio', 303, 403, 200],

@@ -138,7 +138,7 @@ El diario solo avisa: nunca se actualiza solo. Las notas, fotos y vídeos siguen
 
 Para quedarte en una versión, pon `VERSION_DIARIO=0.1.0` en `.env`. Para volver a una anterior, pon su número y ejecuta el mismo comando.
 
-El servidor pregunta a GitHub cada 6 horas. Se cambia en `.env` con `HORAS_ENTRE_CONSULTAS` (de 1 a 168) o se apaga con `BUSCAR_ACTUALIZACIONES=no`.
+El servidor pregunta a GitHub cada 6 horas. Un administrador puede cambiarlo (de 1 a 168) o apagarlo en **Ajustes → Versiones nuevas**, sin reiniciar. También se puede en `.env`, con `HORAS_ENTRE_CONSULTAS` y `BUSCAR_ACTUALIZACIONES=no`, pero en cuanto guardas algo en la web manda lo de la web.
 
 ### Al pasar a la versión con usuarios
 

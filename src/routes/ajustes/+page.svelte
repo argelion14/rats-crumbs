@@ -25,6 +25,31 @@
 		<h2 id="recordatorio">Recordatorio por Telegram</h2>
 		<p>{data.reminder ? 'Activado.' : 'Desactivado.'} <a href="/ajustes/recordatorio">Cambiar el recordatorio</a></p>
 	</section>
+	<section aria-labelledby="versiones">
+		<h2 id="versiones">Versiones nuevas</h2>
+		<p>El diario pregunta a GitHub y te avisa, pero nunca se actualiza solo. <a href="/acerca">Ver la versión instalada</a></p>
+		{#if !data.canCheck}
+			<p class="note">
+				Esta copia está compilada a mano y no tiene número de versión, así que no busca ninguna. Estos ajustes valdrán cuando uses la
+				imagen publicada.
+			</p>
+		{/if}
+		<form class="checks" method="POST" action="?/updates" {@attach enhance(() => async ({ update }) => update({ reset: false }))}>
+			<label class="check">
+				<input type="checkbox" name="enabled" checked={data.checks.enabled} />
+				<span>Buscar versiones nuevas</span>
+			</label>
+			<label>
+				Horas entre consultas
+				<input class="field" type="number" name="hours" min="1" max="168" step="1" required value={data.checks.hours} />
+			</label>
+			<div class="save">
+				<button class="button quiet">Guardar</button>
+				{#if form?.checksSaved}<span role="status">Guardado</span>{/if}
+				{#if form?.checksError}<span class="error" role="alert">{form.checksError}</span>{/if}
+			</div>
+		</form>
+	</section>
 	<section aria-labelledby="etiquetas">
 		<h2 id="etiquetas">Etiquetas</h2>
 		<ul>
@@ -108,6 +133,26 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem;
+	}
+	section .checks {
+		display: grid;
+		gap: 0.75rem;
+		margin-top: 0.75rem;
+	}
+	.checks .field {
+		display: block;
+		width: 7rem;
+		margin-top: 0.25rem;
+	}
+	.save {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem 1rem;
+	}
+	.note {
+		margin-top: 0.5rem;
+		color: var(--fur);
 	}
 	.field {
 		flex: 1 1 10rem;

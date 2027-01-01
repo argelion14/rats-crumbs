@@ -22,7 +22,7 @@ const sentHeaders = () => github.mock.lastCall![1]!.headers as Record<string, st
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ['Date'], now: Date.UTC(2026, 11, 31) });
 	vi.stubGlobal('fetch', github.mockReset());
-	db().exec(`DELETE FROM settings WHERE key = 'updates'`);
+	db().exec(`DELETE FROM settings`);
 });
 afterEach(() => vi.useRealTimers());
 afterAll(() => {
@@ -119,5 +119,42 @@ test.each([
 	expect(await fresh.checkNow()).toContain('desactivadas');
 	expect(fresh.versionInfo()).toMatchObject({ current, latest: null });
 	expect(github).not.toHaveBeenCalled();
+	// Es otra conexión: abierta, Windows no deja borrar la carpeta.
+	(await import('../src/lib/server/db.ts')).db().close();
 	vi.unstubAllEnvs();
+});
+
+const choice = (hours: string, enabled = true) => {
+	const form = new FormData();
+	form.set('hours', hours);
+	if (enabled) form.set('enabled', 'on');
+	return form;
+};
+
+test('lo guardado en la web manda sobre .env y vale sin reiniciar', async () => {
+	vi.stubEnv('UPDATE_CHECK_ENABLED', 'no');
+	vi.stubEnv('UPDATE_CHECK_INTERVAL_HOURS', '12');
+	expect(updates.checkSettings()).toEqual({ enabled: false, hours: 12 });
+	await updates.checkIfDue();
+	expect(github).not.toHaveBeenCalled();
+
+	updates.saveCheckSettings(choice('2'));
+	github.mockImplementation(async () => release('v0.10.0'));
+	await updates.checkIfDue();
+	expect(updates.versionInfo().updateAvailable).toBe(true);
+	expect(updates.untilNextCheck()).toBe(2 * HOUR);
+
+	// Apagada no consulta ni sigue anunciando lo que encontró antes.
+	updates.saveCheckSettings(choice('2', false));
+	vi.setSystemTime(Date.now() + 3 * HOUR);
+	await updates.checkIfDue();
+	expect(github).toHaveBeenCalledTimes(1);
+	expect(updates.versionInfo().updateAvailable).toBe(false);
+	vi.unstubAllEnvs();
+});
+
+test('solo admite de 1 a 168 horas enteras', () => {
+	for (const hours of ['', '0', '169', '1.5', '-3', 'seis'])
+		expect(() => updates.saveCheckSettings(choice(hours)), hours).toThrow(updates.CheckSettingsError);
+	expect(updates.checkSettings()).toEqual({ enabled: true, hours: 6 });
 });
