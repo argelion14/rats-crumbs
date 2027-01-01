@@ -106,7 +106,7 @@ En las pruebas, 600 fotos necesitaron algo más de 300 MB de memoria y dieron un
 
 ## Recordatorio por Telegram
 
-Cada día, a la hora que elijas, un bot tuyo te hace una pregunta para ayudarte a recordar algo. También puede avisarte cuando ya se puede crear el resumen del mes o del año.
+Cada día, a la hora que elijas, un bot tuyo te hace una pregunta para ayudarte a recordar algo. También puede avisarte cuando ya se puede crear el resumen del mes o del año y cuando sale una versión nueva del diario.
 
 1. En Telegram, abre **@BotFather**, envía `/newbot` y copia el token que te da.
 2. Abre tu bot nuevo y pulsa **Iniciar**. Si no, no puede escribirte.
@@ -128,7 +128,7 @@ Con colores oscuros el mapa también se oscurece. Los PDF salen siempre en claro
 
 ## Actualizar
 
-El pie de página muestra la versión instalada y avisa cuando hay otra más nueva. En **Acerca de** están las notas de la versión y el comando, que se ejecuta en el servidor, en la carpeta del diario:
+El pie de página muestra la versión instalada y avisa cuando hay otra más nueva. Si has conectado Telegram, también te llega un mensaje por cada versión, de 9:00 a 22:00; se apaga en **Ajustes → Recordatorio por Telegram**. En **Acerca de** están las notas de la versión y el comando, que se ejecuta en el servidor, en la carpeta del diario:
 
 ```sh
 docker compose pull && docker compose up -d

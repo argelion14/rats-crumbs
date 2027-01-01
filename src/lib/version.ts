@@ -37,3 +37,5 @@ export const noticeText = (info: VersionInfo) =>
 		current: 'Al día',
 		unchecked: 'Sin comprobar'
 	})[noticeOf(info)];
+
+export const UPDATE_COMMAND = 'docker compose pull && docker compose up -d';

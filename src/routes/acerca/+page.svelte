@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { enhance } from '$app/forms';
-	import { noticeOf, noticeText } from '#lib/version.ts';
+	import { noticeOf, noticeText, UPDATE_COMMAND } from '#lib/version.ts';
 	import type { PageProps } from './$types';
 
 	let { data, form }: PageProps = $props();
 	const info = $derived(data.info);
 	const notice = $derived(noticeOf(info));
-	const command = 'docker compose pull && docker compose up -d';
 
 	let checking = $state(false);
 	let commandField = $state<HTMLInputElement>();
@@ -16,7 +15,7 @@
 		commandField?.select();
 		let copied: boolean;
 		try {
-			await navigator.clipboard.writeText(command);
+			await navigator.clipboard.writeText(UPDATE_COMMAND);
 			copied = true;
 		} catch {
 			// En la red de casa se entra por http, y ahí el navegador no ofrece navigator.clipboard.
@@ -42,7 +41,7 @@
 		<section>
 			<label for="command">Para actualizar, ejecuta esto en el servidor, en la carpeta del diario:</label>
 			<div class="command">
-				<input id="command" class="field" readonly value={command} bind:this={commandField} />
+				<input id="command" class="field" readonly value={UPDATE_COMMAND} bind:this={commandField} />
 				<button class="button" type="button" onclick={copy} aria-live="polite">{copyLabel}</button>
 			</div>
 			<p class="detail">
