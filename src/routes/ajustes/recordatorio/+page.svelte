@@ -15,23 +15,78 @@
 	<p><a href="/ajustes">Ajustes</a></p>
 	<h1>Recordatorio por Telegram</h1>
 
-	{#if !data.ready}
-		<div class="setup">
-			<h2>Falta conectar Telegram</h2>
+	<section class="setup" aria-labelledby="conexion">
+		<h2 id="conexion">{data.source ? 'Telegram está configurado' : 'Falta conectar Telegram'}</h2>
+		{#if data.source}
+			{#if data.source === 'env'}
+				<p>Usa el token y el chat del archivo <code>.env</code> del servidor. Si guardas otros aquí, se usarán los de aquí.</p>
+			{/if}
+			{#if data.problem}<p class="error" role="alert">El último aviso ha fallado. {data.problem}</p>{/if}
+			<div class="actions">
+				<form
+					method="POST"
+					action="?/test"
+					{@attach enhance(() => {
+						testing = true;
+						return async ({ update }) => {
+							await update({ reset: false });
+							testing = false;
+						};
+					})}
+				>
+					<button class="button" disabled={testing}>{testing ? 'Enviando…' : 'Enviar mensaje de prueba'}</button>
+				</form>
+				{#if data.source === 'web'}
+					<form
+						method="POST"
+						action="?/disconnect"
+						{@attach enhance(({ cancel }) => {
+							if (!confirm('¿Quitar el token y el chat guardados? Para volver a ponerlos tendrás que copiarlos otra vez.')) cancel();
+						})}
+					>
+						<button class="button quiet">Quitar</button>
+					</form>
+				{/if}
+			</div>
+			{#if form?.connected}<p role="status">Guardado. Envía un mensaje de prueba para comprobarlo.</p>{/if}
+			{#if form?.tested}<p role="status">Enviado. Míralo en Telegram.</p>{/if}
+			{#if form?.testError}<p class="error" role="alert">{form.testError}</p>{/if}
+			<details open={!!form?.connectError}>
+				<summary>Cambiar el bot o el chat</summary>
+				{@render connect()}
+			</details>
+		{:else}
 			<ol>
 				<li>En Telegram, abre <strong>@BotFather</strong>, envía <code>/newbot</code> y copia el token que te da.</li>
 				<li>Abre tu bot nuevo y pulsa <strong>Iniciar</strong>.</li>
 				<li>Averigua tu número de chat, por ejemplo con <strong>@userinfobot</strong>.</li>
-				<li>
-					En el servidor, pon <code>TELEGRAM_BOT_TOKEN</code> y <code>TELEGRAM_CHAT_ID</code> en <code>.env</code> y ejecuta
-					<code>docker compose up -d</code>.
-				</li>
+				<li>Pega aquí los dos datos.</li>
 			</ol>
-			<p>Mientras tanto puedes guardar estos ajustes.</p>
-		</div>
-	{:else if data.problem}
-		<p class="error" role="alert">El último aviso ha fallado. {data.problem}</p>
-	{/if}
+			{@render connect()}
+		{/if}
+		{#if form?.disconnected}<p role="status">Quitados el token y el chat que había guardados aquí.</p>{/if}
+	</section>
+
+	{#snippet connect()}
+		<form class="connect" method="POST" action="?/connect" {@attach enhance()}>
+			<label>
+				Token del bot
+				<input class="field" type="password" name="token" autocomplete="off" required={data.source !== 'web'} />
+			</label>
+			<label>
+				Número de chat
+				<input class="field" name="chat" autocomplete="off" required={data.source !== 'web'} />
+			</label>
+			<p class="hint">
+				{#if data.source === 'web'}Deja vacío lo que no quieras cambiar.{/if}
+				Se guardan en el servidor y no se vuelven a mostrar.
+			</p>
+			<div class="actions">
+				<button class="button">{data.source ? 'Guardar cambios' : 'Conectar'}</button>
+				{#if form?.connectError}<p class="error" role="alert">{form.connectError}</p>{/if}
+			</div>
+		</form>
+	{/snippet}
 
 	<form method="POST" action="?/save" {@attach enhance(() => async ({ update }) => update({ reset: false }))}>
 		<label class="check">
@@ -73,23 +128,6 @@
 			{#if form?.saveError}<p class="error" role="alert">{form.saveError}</p>{/if}
 		</div>
 	</form>
-
-	<form
-		class="actions test"
-		method="POST"
-		action="?/test"
-		{@attach enhance(() => {
-			testing = true;
-			return async ({ update }) => {
-				await update({ reset: false });
-				testing = false;
-			};
-		})}
-	>
-		<button class="button quiet" disabled={!data.ready || testing}>{testing ? 'Enviando…' : 'Enviar mensaje de prueba'}</button>
-		{#if form?.tested}<p role="status">Enviado. Míralo en Telegram.</p>{/if}
-		{#if form?.testError}<p class="error" role="alert">{form.testError}</p>{/if}
-	</form>
 </main>
 
 <style>
@@ -112,10 +150,25 @@
 		margin: 0.5rem 0;
 		padding-left: 1.25rem;
 	}
-	form {
+	form[action='?/save'],
+	.connect {
 		display: grid;
 		gap: 1rem;
 		margin-top: 1.5rem;
+	}
+	.connect {
+		margin-top: 0.75rem;
+	}
+	.setup p {
+		margin-top: 0.5rem;
+	}
+	.setup > .actions {
+		margin-top: 0.75rem;
+	}
+	summary {
+		margin-top: 0.5rem;
+		padding-block: 0.625rem;
+		cursor: pointer;
 	}
 	.when {
 		display: grid;
@@ -146,9 +199,5 @@
 		flex-wrap: wrap;
 		align-items: center;
 		gap: 0.5rem 1rem;
-	}
-	.test {
-		padding-top: 1.5rem;
-		border-top: 1.5px solid var(--line);
 	}
 </style>

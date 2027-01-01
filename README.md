@@ -111,16 +111,14 @@ Cada día, a la hora que elijas, un bot tuyo te hace una pregunta para ayudarte 
 1. En Telegram, abre **@BotFather**, envía `/newbot` y copia el token que te da.
 2. Abre tu bot nuevo y pulsa **Iniciar**. Si no, no puede escribirte.
 3. Averigua tu número de chat, por ejemplo con **@userinfobot**.
-4. En el servidor, añade los dos datos a `.env` y ejecuta `docker compose up -d`:
+4. En **Ajustes → Recordatorio por Telegram**, pega los dos datos y pulsa **Conectar**. Solo puede hacerlo un administrador.
+5. Envía un mensaje de prueba, elige la hora y activa el recordatorio.
 
-   ```sh
-   TELEGRAM_BOT_TOKEN=123456:ABC…
-   TELEGRAM_CHAT_ID=123456789
-   ```
+La hora es la del reloj de tu zona, también cuando cambia en verano e invierno. Si el servidor estaba apagado o falla la red, lo intenta más tarde ese mismo día. Los mensajes llevan solo la pregunta o el aviso y, si la configuras, la dirección del diario: nunca tus notas. No hay que abrir ningún puerto.
 
-5. En **Ajustes → Recordatorio por Telegram**, envía un mensaje de prueba, elige la hora y actívalo.
+El token y el chat se guardan en la base de datos del diario, sin cifrar, y no se vuelven a mostrar ni salen en los registros. Están también en tus copias de seguridad: no las compartas. Como al diario se entra por HTTP, ponlos desde la red de casa. Si el token se filtra, envía `/revoke` a **@BotFather** y guarda el nuevo.
 
-La hora es la del reloj de tu zona, también cuando cambia en verano e invierno. Si el servidor estaba apagado o falla la red, lo intenta más tarde ese mismo día. Los mensajes llevan solo la pregunta o el aviso y, si la configuras, la dirección del diario: nunca tus notas. El token no llega al navegador ni a los registros, y no hay que abrir ningún puerto.
+Si lo prefieres, puedes seguir poniéndolos en `.env` como `TELEGRAM_BOT_TOKEN` y `TELEGRAM_CHAT_ID`. Lo guardado en la web manda sobre `.env`; si lo quitas, vuelve a usarse `.env`.
 
 ## Temas
 

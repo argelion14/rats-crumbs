@@ -37,7 +37,7 @@ npx vitest run tests/temas.test.ts          # un solo archivo
 - **Cambiar tablas.** Hay instalaciones con datos. Añade un paso al final de `MIGRATIONS`, sin tocar los anteriores ni las tablas de `db.ts`, y pruébalo con una base de la versión publicada. Que solo añada: así se puede volver a la versión anterior.
 - **Se entra por HTTP** desde la red de casa. No hay `navigator.clipboard` ni otras API que exigen HTTPS, y las cookies no pueden ser siempre `secure`.
 - **Ubicaciones.** Lo puesto a mano (`place_edited`) manda sobre los metadatos. A OpenStreetMap solo se le piden teselas; no le envíes coordenadas, textos ni fotos.
-- **`GITHUB_TOKEN` y `TELEGRAM_BOT_TOKEN`** no deben llegar al navegador ni a los registros. No registres el error original de `fetch`: puede incluir la cabecera o, en Telegram, la dirección con el token. A Telegram no se le envía contenido de las notas.
+- **`GITHUB_TOKEN` y el token y el chat de Telegram** no deben llegar al navegador ni a los registros. Los de Telegram se guardan en `settings` (clave `telegram`) o en `.env`: la página solo sabe de dónde salen. No registres el error original de `fetch`: puede incluir la cabecera o, en Telegram, la dirección con el token. A Telegram no se le envía contenido de las notas.
 - **Fin de línea.** Los `.sh` van con LF (`.gitattributes`); con CRLF el contenedor no arranca.
 
 ## Ramas y versiones

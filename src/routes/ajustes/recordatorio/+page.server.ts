@@ -1,17 +1,40 @@
-import { getSettings, readSettings, reminderError, saveSettings, sendTest, SettingsError } from '#lib/server/reminder.ts';
-import { telegramReady } from '#lib/server/telegram.ts';
+import {
+	connectTelegram,
+	disconnectTelegram,
+	getSettings,
+	readSettings,
+	reminderError,
+	saveSettings,
+	sendTest,
+	SettingsError
+} from '#lib/server/reminder.ts';
+import { CredentialsError, telegramSource } from '#lib/server/telegram.ts';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
 export const load: PageServerLoad = () => ({
 	settings: getSettings(),
-	// Al navegador solo llega si están puestos, nunca el token ni el chat.
-	ready: telegramReady(),
+	// Al navegador solo llega dónde están puestos, nunca el token ni el chat.
+	source: telegramSource(),
 	problem: reminderError(),
 	timezones: Intl.supportedValuesOf('timeZone')
 });
 
 export const actions: Actions = {
+	connect: async ({ request }) => {
+		try {
+			connectTelegram(await request.formData());
+		} catch (cause) {
+			// Solo vuelve el motivo: lo que se ha escrito no se devuelve.
+			if (cause instanceof CredentialsError) return fail(400, { connectError: cause.message });
+			throw cause;
+		}
+		return { connected: true };
+	},
+	disconnect: () => {
+		disconnectTelegram();
+		return { disconnected: true };
+	},
 	save: async ({ request }) => {
 		try {
 			saveSettings(readSettings(await request.formData()));
