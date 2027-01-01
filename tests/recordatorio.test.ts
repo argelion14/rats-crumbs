@@ -5,7 +5,7 @@ import { afterAll, beforeEach, expect, test, vi } from 'vitest';
 
 const dir = mkdtempSync(join(tmpdir(), 'migas-'));
 const TOKEN = '123:secreto-de-prueba';
-Object.assign(process.env, { DATA_DIR: dir, TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: '42' });
+Object.assign(process.env, { DATA_DIR: dir, TELEGRAM_BOT_TOKEN: TOKEN, TELEGRAM_CHAT_ID: '42', APP_VERSION: '0.9.0', APP_REPOSITORY: 'alguien/diario' });
 const { db } = await import('../src/lib/server/db.ts');
 const { saveEntry } = await import('../src/lib/server/entries.ts');
 const { generateSummary } = await import('../src/lib/server/summaries.ts');
@@ -23,6 +23,7 @@ const settings = (change = {}) => ({
 	timezone: 'Europe/Madrid',
 	skipIfWritten: true,
 	summaries: false,
+	newVersions: true,
 	url: '',
 	questions: ['¿Uno?', '¿Dos?', '¿Tres?'],
 	...change
@@ -174,6 +175,7 @@ test('valida los ajustes', () => {
 		timezone: 'Atlantic/Canary',
 		skipIfWritten: false,
 		summaries: false,
+		newVersions: false,
 		url: 'http://casa:8420',
 		questions: ['¿A?', '¿B?']
 	});
@@ -242,4 +244,64 @@ test('al cambiar de bot se olvida el fallo anterior y se reintenta enseguida', a
 	await reminder.remind(at('2026-12-01T20:00:01Z'));
 	expect(target()).toEqual(['7:web_A', '5']);
 	expect(JSON.stringify(log.mock.calls)).not.toMatch(/web_A|secreto/);
+});
+
+const publish = (tag: string) =>
+	db()
+		.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('updates', ?)`)
+		.run(JSON.stringify({ repo: 'alguien/diario', tag }));
+
+test('avisa una vez de cada versión nueva, aunque el recordatorio esté apagado', async () => {
+	publish('v0.9.0');
+	await reminder.remind(at('2026-12-01T12:00Z'));
+	expect(telegram).not.toHaveBeenCalled();
+
+	publish('v0.10.0');
+	// De noche espera: son las 22:00 y las 8:59 en Madrid.
+	for (const time of ['2026-12-01T21:00Z', '2026-12-02T07:59Z']) await reminder.remind(at(time));
+	expect(telegram).not.toHaveBeenCalled();
+	await reminder.remind(at('2026-12-02T08:00Z'));
+	expect(texts()).toHaveLength(1);
+	for (const part of ['v0.10.0', 'v0.9.0', 'https://github.com/alguien/diario/releases/tag/v0.10.0', 'docker compose pull'])
+		expect(texts()[0]).toContain(part);
+
+	// Ni al reiniciar ni si se retira esa versión y queda como última una anterior.
+	vi.resetModules();
+	const restarted = await import('../src/lib/server/reminder.ts');
+	const again = await import('../src/lib/server/db.ts');
+	await restarted.remind(at('2026-12-02T09:00Z'));
+	again.db().close();
+	publish('v0.9.5');
+	await reminder.remind(at('2026-12-02T10:00Z'));
+	expect(telegram).toHaveBeenCalledTimes(1);
+	publish('v0.11.0');
+	await reminder.remind(at('2026-12-02T11:00Z'));
+	expect(texts()[1]).toContain('v0.11.0');
+});
+
+test('el aviso de versión se puede apagar, y si falla se reintenta', async () => {
+	publish('v0.10.0');
+	reminder.saveSettings(settings({ enabled: false, newVersions: false }));
+	await reminder.remind(at('2026-12-01T12:00Z'));
+	expect(telegram).not.toHaveBeenCalled();
+
+	reminder.saveSettings(settings({ enabled: false }));
+	telegram.mockRejectedValueOnce(new TypeError('sin red'));
+	await reminder.remind(at('2026-12-01T12:00Z'));
+	expect(reminder.reminderError()).toContain('conectar');
+	await reminder.remind(at('2026-12-01T12:00:30Z'));
+	expect(telegram).toHaveBeenCalledTimes(1);
+	await reminder.remind(at('2026-12-01T12:01Z'));
+	expect(telegram).toHaveBeenCalledTimes(2);
+	expect(reminder.reminderError()).toBeNull();
+});
+
+test('si falla la pregunta del día, el aviso de versión espera con ella', async () => {
+	publish('v0.10.0');
+	reminder.saveSettings(settings({ time: '12:00' }), at('2026-12-01T10:00Z'));
+	telegram.mockRejectedValueOnce(new TypeError('sin red'));
+	await reminder.remind(at('2026-12-01T11:00Z'));
+	expect(telegram).toHaveBeenCalledTimes(1);
+	await reminder.remind(at('2026-12-01T11:01Z'));
+	expect(texts().slice(1).map((text) => text.split('\n')[0])).toEqual(['¿Uno?', expect.stringContaining('v0.10.0')]);
 });

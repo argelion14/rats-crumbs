@@ -1,7 +1,9 @@
 import { periodName } from '#lib/periods.ts';
 import { QUESTIONS } from '#lib/questions.ts';
+import { isNewer, UPDATE_COMMAND } from '#lib/version.ts';
 import { db } from './db.ts';
 import { removeCredentials, saveCredentials, sendTelegram, telegramSource } from './telegram.ts';
+import { versionInfo } from './updates.ts';
 
 const MINUTE = 60_000;
 
@@ -12,6 +14,8 @@ export type Settings = {
 	timezone: string;
 	skipIfWritten: boolean;
 	summaries: boolean;
+	/** Avisar de versiones nuevas del diario. No depende de `enabled`. */
+	newVersions: boolean;
 	/** Dirección del diario para los enlaces, sin barra final. Vacía: sin enlaces. */
 	url: string;
 	questions: string[];
@@ -22,6 +26,8 @@ type State = {
 	/** Último mes y último año de los que ya se avisó. */
 	month?: string;
 	year?: string;
+	/** Última versión del diario de la que ya se avisó. */
+	version?: string;
 	next?: number;
 	lastQuestion?: string;
 	error?: string | null;
@@ -33,6 +39,7 @@ const DEFAULTS: Settings = {
 	timezone: 'Europe/Madrid',
 	skipIfWritten: true,
 	summaries: true,
+	newVersions: true,
 	url: '',
 	questions: QUESTIONS
 };
@@ -98,6 +105,7 @@ export function readSettings(form: FormData): Settings {
 		timezone,
 		skipIfWritten: form.has('skipIfWritten'),
 		summaries: form.has('summaries'),
+		newVersions: form.has('newVersions'),
 		url,
 		questions
 	};
@@ -146,10 +154,36 @@ async function deliver(text: string, now: number) {
 	return false;
 }
 
-/** Revisa si toca avisar. Si el servidor estaba apagado a la hora elegida, avisa más tarde ese mismo día. */
+/** Revisa si hay algo que avisar. */
 export async function remind(now = Date.now()) {
+	if (!telegramSource() || now < retryAt) return;
 	const settings = getSettings();
-	if (!settings.enabled || !telegramSource() || now < retryAt) return;
+	if (settings.enabled) await remindToWrite(settings, now);
+	// Si el recordatorio acaba de fallar, este mensaje también espera.
+	if (settings.newVersions && now >= retryAt) await announceVersion(settings, now);
+}
+
+/** Avisa una sola vez de cada versión. La consulta a GitHub la hace updates.ts. */
+async function announceVersion({ timezone }: Settings, now: number) {
+	const { current, latest, updateAvailable, releaseUrl } = versionInfo();
+	if (!latest || !updateAvailable) return;
+	const { version } = getState();
+	// Si se retira una versión, la anterior vuelve a ser la última, pero de esa ya se avisó.
+	if (version && !isNewer(version, latest)) return;
+	// La consulta puede caer de madrugada, y no es tan urgente como para despertar a nadie.
+	const { time } = localClock(now, timezone);
+	if (time < '09:00' || time >= '22:00') return;
+	const text = `Hay una versión nueva de Rat's Crumbs: v${latest}. Tienes la v${current}.
+
+Qué cambia: ${releaseUrl}
+
+Para actualizar, ejecuta en la carpeta del diario:
+${UPDATE_COMMAND}`;
+	if (await deliver(text, now)) updateState({ version: latest, error: null });
+}
+
+/** Si el servidor estaba apagado a la hora elegida, avisa más tarde ese mismo día. */
+async function remindToWrite(settings: Settings, now: number) {
 	const { day, time } = localClock(now, settings.timezone);
 	if (time < settings.time) return;
 

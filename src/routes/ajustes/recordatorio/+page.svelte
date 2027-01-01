@@ -122,6 +122,14 @@
 				<button type="button" onclick={() => (questions = QUESTIONS.join('\n'))}>Recuperar las iniciales</button>
 			</p>
 		</div>
+		<label class="check">
+			<input type="checkbox" name="newVersions" checked={settings.newVersions} />
+			<span>
+				<strong>Avisar cuando salga una versión nueva del diario</strong><br />Un mensaje por versión, de 9:00 a 22:00, aunque el
+				recordatorio esté apagado.
+				{#if !data.checksActive}<br />Ahora no llegará ninguno: este diario no consulta si hay versiones nuevas.{/if}
+			</span>
+		</label>
 		<div class="actions">
 			<button class="button">Guardar ajustes</button>
 			{#if form?.saved}<p role="status">Guardado</p>{/if}
