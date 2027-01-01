@@ -1,7 +1,7 @@
 import { periodName } from '#lib/periods.ts';
 import { QUESTIONS } from '#lib/questions.ts';
 import { db } from './db.ts';
-import { sendTelegram, telegramReady } from './telegram.ts';
+import { removeCredentials, saveCredentials, sendTelegram, telegramSource } from './telegram.ts';
 
 const MINUTE = 60_000;
 
@@ -149,7 +149,7 @@ async function deliver(text: string, now: number) {
 /** Revisa si toca avisar. Si el servidor estaba apagado a la hora elegida, avisa más tarde ese mismo día. */
 export async function remind(now = Date.now()) {
 	const settings = getSettings();
-	if (!settings.enabled || !telegramReady() || now < retryAt) return;
+	if (!settings.enabled || !telegramSource() || now < retryAt) return;
 	const { day, time } = localClock(now, settings.timezone);
 	if (time < settings.time) return;
 
@@ -193,6 +193,24 @@ export async function sendTest(now = Date.now()) {
 	const { url } = getSettings();
 	const sent = await sendTelegram(`Prueba de Rat's Crumbs: los recordatorios llegarán aquí.${url ? `\n\n${url}` : ''}`);
 	return sent.ok ? null : sent.message;
+}
+
+/** Los fallos y las esperas eran del bot anterior: con otro se prueba enseguida. */
+function startAfresh() {
+	failures = 0;
+	retryAt = 0;
+	lastTest = 0;
+	updateState({ error: null });
+}
+
+export function connectTelegram(form: FormData) {
+	saveCredentials(form);
+	startAfresh();
+}
+
+export function disconnectTelegram() {
+	removeCredentials();
+	startAfresh();
 }
 
 export function startReminders() {

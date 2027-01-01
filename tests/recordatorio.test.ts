@@ -10,6 +10,7 @@ const { db } = await import('../src/lib/server/db.ts');
 const { saveEntry } = await import('../src/lib/server/entries.ts');
 const { generateSummary } = await import('../src/lib/server/summaries.ts');
 const reminder = await import('../src/lib/server/reminder.ts');
+const { telegramSource } = await import('../src/lib/server/telegram.ts');
 
 const telegram = vi.fn<typeof fetch>();
 const log = vi.spyOn(console, 'error').mockImplementation(() => {});
@@ -182,7 +183,63 @@ test('valida los ajustes', () => {
 
 test('el mensaje de prueba dice qué falla', async () => {
 	telegram.mockResolvedValueOnce(Response.json({ ok: false, description: 'chat not found' }, { status: 400 }));
-	expect(await reminder.sendTest(1e12)).toContain('TELEGRAM_CHAT_ID');
+	expect(await reminder.sendTest(1e12)).toContain('número de chat');
 	expect(await reminder.sendTest(1e12 + 5000)).toContain('Espera');
 	expect(await reminder.sendTest(1e12 + 10_000)).toBeNull();
+});
+
+const access = (token: string, chat: string) => {
+	const form = new FormData();
+	form.set('token', token);
+	form.set('chat', chat);
+	return form;
+};
+const target = () => {
+	const [address, init] = telegram.mock.lastCall!;
+	return [String(address).match(/bot(.*)\/sendMessage/)![1], JSON.parse(String(init!.body)).chat_id];
+};
+
+test('lo guardado en la web manda sobre .env, y al quitarlo vuelve .env', async () => {
+	expect(telegramSource()).toBe('env');
+	reminder.connectTelegram(access(' 7:web_A ', ' -100 '));
+	expect(telegramSource()).toBe('web');
+	expect(await reminder.sendTest()).toBeNull();
+	expect(target()).toEqual(['7:web_A', '-100']);
+
+	// Un campo vacío no cambia. Tampoco hay que esperar para probar el bot nuevo.
+	reminder.connectTelegram(access('8:web_B', ''));
+	expect(await reminder.sendTest()).toBeNull();
+	expect(target()).toEqual(['8:web_B', '-100']);
+
+	reminder.disconnectTelegram();
+	expect(telegramSource()).toBe('env');
+	expect(await reminder.sendTest()).toBeNull();
+	expect(target()).toEqual([TOKEN, '42']);
+});
+
+test('no guarda datos incompletos o con otra forma, ni los repite en el error', () => {
+	// Con los de .env puestos también hacen falta los dos: no se mezclan.
+	for (const [token, chat] of [['', ''], ['7:web', ''], ['', '5'], ['7:web/../x', '5'], ['sinpuntos', '5'], ['7:web', 'cinco']]) {
+		let message = '';
+		try {
+			reminder.connectTelegram(access(token, chat));
+		} catch (cause) {
+			message = (cause as Error).message;
+		}
+		expect(message).not.toBe('');
+		for (const typed of ['7:web', 'sinpuntos', 'cinco']) expect(message).not.toContain(typed);
+	}
+	expect(telegramSource()).toBe('env');
+});
+
+test('al cambiar de bot se olvida el fallo anterior y se reintenta enseguida', async () => {
+	reminder.saveSettings(settings(), at('2026-12-01T10:00Z'));
+	telegram.mockResolvedValueOnce(Response.json({ ok: false }, { status: 401 }));
+	await reminder.remind(at('2026-12-01T20:00Z'));
+	expect(reminder.reminderError()).toContain('token');
+	reminder.connectTelegram(access('7:web_A', '5'));
+	expect(reminder.reminderError()).toBeNull();
+	await reminder.remind(at('2026-12-01T20:00:01Z'));
+	expect(target()).toEqual(['7:web_A', '5']);
+	expect(JSON.stringify(log.mock.calls)).not.toMatch(/web_A|secreto/);
 });

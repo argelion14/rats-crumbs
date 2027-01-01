@@ -102,7 +102,9 @@ const ROUTES: Record<string, Row[]> = {
 	'/ajustes/recordatorio': [
 		['GET', '/ajustes/recordatorio', 303, 403, 200],
 		['POST', '/ajustes/recordatorio?/save', 303, 403, 400, {}],
-		['POST', '/ajustes/recordatorio?/test', 303, 403, 502, {}]
+		['POST', '/ajustes/recordatorio?/test', 303, 403, 502, {}],
+		['POST', '/ajustes/recordatorio?/connect', 303, 403, 400, {}],
+		['POST', '/ajustes/recordatorio?/disconnect', 303, 403, 200, {}]
 	],
 	'/acerca': [
 		['GET', '/acerca', 303, 403, 200],
@@ -300,6 +302,23 @@ test('el tema elegido va en el HTML de todas las pantallas, también sin sesión
 	expect(forbidden).toContain('data-theme="oscuro"');
 	expect(forbidden).toContain('solo la puede abrir el administrador');
 	expect(await html('nadie', '/entrar', 'tema="><script>')).toContain('data-theme="auto"');
+});
+
+test('el token y el chat de Telegram guardados no vuelven al navegador', async () => {
+	const page = '/ajustes/recordatorio';
+	const typed = { token: '777:XTOKENX', chat: '5550001' };
+	const answers = [
+		await call('admin', 'POST', `${page}?/connect`, { ...typed, token: 'XTOKENX' }),
+		await call('admin', 'POST', `${page}?/connect`, typed),
+		await call('admin', 'GET', page),
+		await call('admin', 'GET', `${page}/__data.json`)
+	];
+	expect(answers.map(({ status }) => status)).toEqual([400, 200, 200, 200]);
+	expect(contents()).toContain('XTOKENX');
+	for (const answer of answers) expect(await answer.text()).not.toMatch(/XTOKENX|5550001/);
+	expect(output).not.toMatch(/XTOKENX|5550001/);
+	await call('admin', 'POST', `${page}?/disconnect`, {});
+	expect(contents()).not.toContain('XTOKENX');
 });
 
 test('el administrador puede usar todo', async () => {
