@@ -28,11 +28,14 @@ const settings = (change = {}) => ({
 });
 
 beforeEach(() => {
+	// Las notas guardan cuándo se crean: con el reloj real, el test fallaría al llegar a las fechas que simula.
+	vi.useFakeTimers({ toFake: ['Date'], now: at('2026-11-20T10:00Z') });
 	vi.stubGlobal('fetch', telegram.mockReset().mockImplementation(async () => Response.json({ ok: true })));
 	db().exec(`DELETE FROM settings; DELETE FROM entries; DELETE FROM summaries`);
 	log.mockClear();
 });
 afterAll(() => {
+	vi.useRealTimers();
 	db().close();
 	rmSync(dir, { recursive: true, force: true });
 });
