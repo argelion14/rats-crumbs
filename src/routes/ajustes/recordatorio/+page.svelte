@@ -127,7 +127,11 @@
 			<span>
 				<strong>Avisar cuando salga una versión nueva del diario</strong><br />Un mensaje por versión, de 9:00 a 22:00, aunque el
 				recordatorio esté apagado.
-				{#if !data.checksActive}<br />Ahora no llegará ninguno: este diario no consulta si hay versiones nuevas.{/if}
+				{#if !data.canCheck}
+					<br />Ahora no llegará ninguno: esta copia está compilada a mano, no tiene número de versión y no puede saber si hay otra más nueva.
+				{:else if !data.checksActive}
+					<br />Ahora no llegará ninguno: la búsqueda de versiones está apagada en <a href="/ajustes">Ajustes</a>.
+				{/if}
 			</span>
 		</label>
 		<div class="actions">

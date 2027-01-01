@@ -9,7 +9,7 @@ const written = (iso: string | null) =>
 
 export const load: PageServerLoad = () => {
 	const info = versionInfo();
-	return { info, commit: build.commit, repo, checksActive, built: written(build.date), checked: written(info.checkedAt) };
+	return { info, commit: build.commit, repo, checksActive: checksActive(), built: written(build.date), checked: written(info.checkedAt) };
 };
 
 export const actions: Actions = {

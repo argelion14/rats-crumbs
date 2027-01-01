@@ -9,7 +9,7 @@ import {
 	SettingsError
 } from '#lib/server/reminder.ts';
 import { CredentialsError, telegramSource } from '#lib/server/telegram.ts';
-import { checksActive } from '#lib/server/updates.ts';
+import { canCheck, checksActive } from '#lib/server/updates.ts';
 import { fail } from '@sveltejs/kit';
 import type { Actions, PageServerLoad } from './$types';
 
@@ -18,7 +18,8 @@ export const load: PageServerLoad = () => ({
 	// Al navegador solo llega dónde están puestos, nunca el token ni el chat.
 	source: telegramSource(),
 	problem: reminderError(),
-	checksActive,
+	checksActive: checksActive(),
+	canCheck,
 	timezones: Intl.supportedValuesOf('timeZone')
 });
 
